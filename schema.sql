@@ -1,0 +1,52 @@
+-- Esquema de la base de datos D1 de INKLAB (generado desde src/schema.js)
+CREATE TABLE IF NOT EXISTS users (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  email         TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  name          TEXT NOT NULL,
+  phone         TEXT,
+  pass_hash     TEXT NOT NULL,
+  pass_salt     TEXT NOT NULL,
+  role          TEXT NOT NULL DEFAULT 'client',   -- client | admin
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash    TEXT PRIMARY KEY,
+  user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at    TEXT NOT NULL,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+
+CREATE TABLE IF NOT EXISTS requests (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id       INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  name          TEXT NOT NULL,
+  email         TEXT,
+  phone         TEXT,
+  service       TEXT NOT NULL,
+  artist        TEXT,
+  zone          TEXT,
+  size          TEXT,
+  idea          TEXT NOT NULL,
+  availability  TEXT,
+  images        TEXT NOT NULL DEFAULT '[]',        -- JSON con claves de R2
+  status        TEXT NOT NULL DEFAULT 'nueva',     -- nueva | revision | presupuesto | confirmada | completada | cancelada
+  studio_note   TEXT,                              -- mensaje del estudio visible para el cliente
+  price         TEXT,
+  appointment   TEXT,                              -- fecha/hora de la cita confirmada
+  created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  studio_updated_at TEXT,                          -- última respuesta del estudio
+  client_seen_at TEXT                              -- última vez que el cliente vio sus solicitudes
+);
+CREATE INDEX IF NOT EXISTS idx_requests_user ON requests(user_id);
+CREATE INDEX IF NOT EXISTS idx_requests_status ON requests(status);
+
+CREATE TABLE IF NOT EXISTS favorites (
+  user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  image         TEXT NOT NULL,
+  page          TEXT,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, image)
+);

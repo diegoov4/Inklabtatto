@@ -21,7 +21,8 @@ const REDIRECTS = {
 
 export default {
   async fetch(request, rawEnv) {
-    const env = { ...rawEnv, DB: makeDB(rawEnv) };
+    // Base de datos: D1 (oficial). El Durable Object solo se conserva para la migración de datos antiguos.
+    const env = { ...rawEnv, DB: rawEnv.D1 || makeDB(rawEnv) };
     const url = new URL(request.url);
     if (REDIRECTS[url.pathname]) return Response.redirect(new URL(REDIRECTS[url.pathname], url).toString(), 301);
     if (url.pathname.startsWith('/api/')) {
@@ -277,6 +278,24 @@ async function api(request, env, url) {
         .bind(email, str(b.name, 100) || 'INKLAB', str(b.phone, 30) || null, await hashPassword(b.password, salt), salt).run();
     }
     return json({ ok: true });
+  }
+  // Copia única de los datos del Durable Object antiguo a D1 (protegido con SETUP_KEY).
+  if (path === '/api/admin/migrate-d1' && m === 'POST') {
+    const key = request.headers.get('x-setup-key') || '';
+    if (!env.SETUP_KEY || key.length < 24 || !safeEqual(await sha256(key), await sha256(env.SETUP_KEY))) throw new HttpError(403, 'No tienes permiso.');
+    if (!env.D1 || !env.STORE) throw new HttpError(400, 'Faltan las bases de datos de origen o destino.');
+    const src = makeDB(env);
+    const copied = {};
+    for (const t of ['users', 'requests', 'favorites', 'sessions']) {
+      const { results } = await src.prepare(`SELECT * FROM ${t}`).all();
+      const stmts = results.map((row) => {
+        const cols = Object.keys(row);
+        return env.D1.prepare(`INSERT OR REPLACE INTO ${t} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`).bind(...cols.map((c) => row[c]));
+      });
+      for (let i = 0; i < stmts.length; i += 50) await env.D1.batch(stmts.slice(i, i + 50));
+      copied[t] = results.length;
+    }
+    return json({ ok: true, copied });
   }
   if (path === '/api/admin/users' && m === 'GET') {
     await requireAdmin(request, env);

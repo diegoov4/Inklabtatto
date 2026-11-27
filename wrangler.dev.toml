@@ -5,7 +5,13 @@ account_id = "2324b632f7e2be90b29ac0ad9a77dbf6"
 workers_dev = true
 
 
-# Base de datos (SQLite dentro de un Durable Object)
+# Base de datos principal (Cloudflare D1)
+[[d1_databases]]
+binding = "D1"
+database_name = "inklab-db"
+database_id = "d172b7d7-a873-477a-9527-9292cadf9a37"
+
+# Base de datos antigua (SQLite en Durable Object). Solo se usa para migrar datos a D1.
 [[durable_objects.bindings]]
 name = "STORE"
 class_name = "Store"
