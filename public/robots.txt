@@ -1,5 +1,2 @@
 User-agent: *
-Disallow: /api/
-Disallow: /cuenta/
-Disallow: /admin/
-Sitemap: https://inklabmadrid.com/sitemap.xml
+Disallow: /

@@ -18,7 +18,10 @@ for (const pg of Object.values(PAGES)) {
 export const SITE = {
   name: 'INKLAB Tattoo & Piercing',
   short: 'INKLAB',
-  url: 'https://inklabmadrid.com',
+  // Dirección pública actual. Al pasar al dominio definitivo: cambia url y pon demo en false.
+  url: 'https://inklabtatoo.diemo.dev',
+  // demo: true oculta la web a Google (noindex) mientras es una versión para enseñar.
+  demo: true,
   phone: '+34622030466',
   phoneText: '622 03 04 66',
   whatsapp: 'https://wa.me/34622030466?text=Hola%20INKLAB,%20quiero%20pedir%20cita',

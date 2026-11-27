@@ -2,7 +2,7 @@
 
 Nueva web de INKLAB (estudio de tatuaje y piercing en Plaza Aluche, Madrid), migrada desde el WordPress de inklabmadrid.com y mejorada.
 
-**Maqueta publicada:** https://inklab.diego-ov4.workers.dev
+**Versión de demostración:** https://inklabtatoo.diemo.dev (también en https://inklab.diego-ov4.workers.dev). Está oculta a Google (`demo: true`).
 
 ## Qué incluye
 
@@ -52,7 +52,12 @@ Las fotos originales a resolución completa están guardadas como copia de segur
 
 ## Pendiente
 
-- Completar los datos del titular (nombre o razón social y NIF) en las páginas legales (`legales()` en `build/build.mjs`).
-- Política de señal y cancelación: añadirla a la guía de cuidados y al asistente de cita cuando el estudio la defina.
-- Recuperación de contraseña por email: necesita un servicio de envío de correo.
-- Las galerías de micropigmentación, cover up y varios estilos se cargan desde Google Drive, igual que en la web original. Esos archivos deben seguir siendo públicos en Drive.
+Cuando el estudio tenga los datos:
+
+- [ ] **Dominio definitivo.** Añadirlo en `wrangler.toml` (`routes`), cambiar `SITE.url` y poner `SITE.demo = false` en `build/content.mjs` (vuelve a permitir Google), y luego `npm run deploy`. Antes de apagar el WordPress, revisar las redirecciones de URLs antiguas.
+- [ ] **Datos legales.** Nombre o razón social y NIF del titular en `legales()` de `build/build.mjs`. Ahora salen con el cartel «En construcción».
+- [ ] **Señal y cancelaciones.** Importe de la señal y condiciones de cambio o cancelación. Sustituir el cartel de `/cuidados/` y añadirlas al asistente de cita.
+- [ ] **Recuperar contraseña por email.** Necesita un servicio de envío de correo (p. ej. Cloudflare Email Service o Resend). Ahora la pantalla de entrar remite a WhatsApp.
+- [ ] **Revisar la guía de cuidados** con los artistas (crema, días con film…).
+- [ ] **Quitar la franja «Versión de prueba»** (`test-banner` en `build/build.mjs`) y borrar el cliente de prueba `prueba@inklab.test` al publicar en el dominio definitivo.
+- [ ] **Eliminar el Durable Object antiguo** (`Store`): ya está todo en D1 y solo queda como copia de seguridad.

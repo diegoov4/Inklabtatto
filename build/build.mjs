@@ -128,7 +128,7 @@ function page({ path, title, description, body, bodyClass = '', noindex = false,
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${SITE.url}${path}">
-${noindex ? '<meta name="robots" content="noindex">' : ''}
+${noindex || SITE.demo ? '<meta name="robots" content="noindex">' : ''}
 <meta property="og:type" content="website"><meta property="og:locale" content="es_ES"><meta property="og:site_name" content="INKLAB Tattoo & Piercing">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${SITE.url}/img/full/${ogImage}.webp">
 <meta name="theme-color" content="#050505">
@@ -633,7 +633,7 @@ function extras() {
   page({ path: '/404.html', title: 'Página no encontrada | INKLAB', description: 'Página no encontrada', noindex: true, body: `<section class="page-hero"><div class="wrap">${kicker('Error 404')}<h1>Esta página no existe.</h1><p class="lead">Puede que el enlace haya cambiado al migrar la web.</p><div class="actions"><a class="btn btn-gold" href="/">Ir al inicio</a><a class="btn btn-line" href="/contacto/">Contacto</a></div></div></section>` });
   const urls = written.filter((p) => !['/404.html', '/entrar/', '/cuenta/', '/admin/', '/privacidad/', '/aviso-legal/', '/cookies/'].includes(p));
   writeFileSync(join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE.url}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
-  writeFileSync(join(ROOT, 'robots.txt'), `User-agent: *\nDisallow: /api/\nDisallow: /cuenta/\nDisallow: /admin/\nSitemap: ${SITE.url}/sitemap.xml\n`);
+  writeFileSync(join(ROOT, 'robots.txt'), SITE.demo ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nDisallow: /api/\nDisallow: /cuenta/\nDisallow: /admin/\nSitemap: ${SITE.url}/sitemap.xml\n`);
   writeFileSync(join(ROOT, 'favicon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#050505"/><path d="M32 9 58 55H6Z" fill="none" stroke="#B89B5E" stroke-width="4"/></svg>`);
 }
 

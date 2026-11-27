@@ -3,6 +3,7 @@ main = "src/worker.js"
 compatibility_date = "2026-11-01"
 account_id = "2324b632f7e2be90b29ac0ad9a77dbf6"
 workers_dev = true
+routes = [{ pattern = "inklabtatoo.diemo.dev", custom_domain = true }]
 
 
 # Base de datos principal (Cloudflare D1)
