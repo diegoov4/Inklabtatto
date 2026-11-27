@@ -142,6 +142,7 @@ ${schemaTags(schema)}
 </head>
 <body class="${bodyClass}">
 <a class="skip" href="#main">Saltar al contenido</a>
+<div class="test-banner">Versión de prueba · algunas secciones están en construcción</div>
 ${nav()}
 <main id="main">
 ${body}
@@ -157,6 +158,7 @@ ${footer()}
 const BUILD = Date.now().toString(36);
 
 // ---------- bloques reutilizables ----------
+const UC = (title, text) => `<div class="uc"><span class="uc-tag">🚧 En construcción</span><h3>${esc(title)}</h3><p>${esc(text)}</p></div>`;
 const kicker = (t) => (t ? `<p class="kicker">${esc(t)}</p>` : '');
 const btnWa = (label = 'Escribir por WhatsApp') => `<a class="btn btn-line" href="${SITE.whatsapp}" target="_blank" rel="noopener">${ICONS.wa}${label}</a>`;
 const btnBook = (label = 'Pedir cita online', service = '') => `<a class="btn btn-gold" href="/cita/${service ? `?servicio=${encodeURIComponent(service)}` : ''}">${label}</a>`;
@@ -539,7 +541,7 @@ function entrar() {
         ${field('email', 'Email', 'email', 'required autocomplete="email"')}
         ${field('password', 'Contraseña', 'password', 'required autocomplete="current-password"')}
         <button class="btn btn-gold btn-block" type="submit">Entrar</button>
-        <p class="note">¿Has olvidado tu contraseña? Escríbenos por <a href="${SITE.whatsapp}" target="_blank" rel="noopener">WhatsApp</a> y te ayudamos.</p>
+        <p class="note">¿Has olvidado tu contraseña? <span class="uc-inline">🚧 Recuperación por email en construcción</span> De momento escríbenos por <a href="${SITE.whatsapp}" target="_blank" rel="noopener">WhatsApp</a> y te ayudamos.</p>
         <p class="form-msg" role="status"></p>
       </form>
       <form class="form" data-form="register" hidden novalidate>
@@ -609,7 +611,7 @@ const OWNER = '<mark>[NOMBRE O RAZÓN SOCIAL DEL TITULAR]</mark>, con NIF <mark>
 
 function legales() {
   legal('/privacidad/', 'Política de privacidad', `
-<p class="note">Texto base pendiente de revisar por el titular del estudio. Completa los datos marcados.</p>
+${UC('Datos del titular pendientes', 'Falta el nombre o razón social y el NIF del estudio. El resto del texto es una base que conviene revisar.')}
 <h2>Responsable</h2><p>${OWNER}, con domicilio en ${SITE.address}. Email: <a href="mailto:${SITE.email}">${SITE.email}</a>. Teléfono: ${SITE.phoneText}.</p>
 <h2>Qué datos tratamos y para qué</h2><p>Los datos que nos facilitas en el formulario de contacto, al crear tu cuenta o al enviar una solicitud (nombre, email, teléfono, descripción de tu idea y fotos de referencia) se usan para responder a tu consulta, preparar presupuestos, gestionar tus citas y mantener tu área de cliente.</p>
 <h2>Base legal</h2><p>Tu consentimiento al enviar el formulario o crear la cuenta, y la gestión de la relación precontractual o contractual que solicitas.</p>
@@ -617,7 +619,7 @@ function legales() {
 <h2>Destinatarios</h2><p>No cedemos tus datos a terceros salvo obligación legal. La web se aloja en Cloudflare, que actúa como encargado del tratamiento.</p>
 <h2>Tus derechos</h2><p>Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a <a href="mailto:${SITE.email}">${SITE.email}</a>. También puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>`);
   legal('/aviso-legal/', 'Aviso legal', `
-<p class="note">Texto base pendiente de revisar por el titular del estudio. Completa los datos marcados.</p>
+${UC('Datos del titular pendientes', 'Falta el nombre o razón social y el NIF del estudio.')}
 <p>Este sitio web es titularidad de ${OWNER}, con domicilio en ${SITE.address}. Contacto: <a href="mailto:${SITE.email}">${SITE.email}</a> · ${SITE.phoneText}.</p>
 <h2>Uso del sitio</h2><p>La información de esta web es orientativa; cada servicio puede requerir valoración previa según el caso. Las fotografías muestran trabajos reales del estudio y están protegidas por derechos de autor.</p>
 <h2>Propiedad intelectual</h2><p>Los contenidos, diseños, fotografías y marcas de este sitio pertenecen a INKLAB o a sus autores. No se permite su reproducción sin autorización.</p>`);
@@ -838,7 +840,7 @@ function cuidados() {
     <nav class="chips" aria-label="Secciones"><a class="chip" href="#antes">Antes de tu cita</a><a class="chip" href="#tatuaje">Cuidados del tatuaje</a><a class="chip" href="#piercing">Cuidados del piercing</a><a class="chip" href="#alarma">Cuándo consultarnos</a></nav>
   </div>
 </section>
-<section class="section section-cream" id="antes"><div class="wrap">${kicker('Antes de tu cita')}<h2>Llega preparado.</h2>${list(CARE.antes)}</div></section>
+<section class="section section-cream" id="antes"><div class="wrap">${kicker('Antes de tu cita')}<h2>Llega preparado.</h2>${list(CARE.antes)}${UC('Señal y cancelaciones', 'Aquí irán las condiciones de reserva: importe de la señal, cambios de fecha y cancelaciones.')}</div></section>
 <section class="section" id="tatuaje"><div class="wrap">${kicker('Cuidados del tatuaje')}<h2>Las primeras semanas mandan.</h2>${list(CARE.tattoo)}</div></section>
 <section class="section section-dark" id="piercing"><div class="wrap">${kicker('Cuidados del piercing')}<h2>Menos tocar. Más paciencia.</h2>${list(CARE.piercing)}<p class="center"><a class="btn btn-line" href="/piercing/">Tiempos de curación por zona</a></p></div></section>
 <section class="section section-cream" id="alarma"><div class="wrap two-col"><div>${kicker('Señales de alarma')}<h2>Cuándo consultarnos.</h2><p>Un poco de enrojecimiento, inflamación o líquido transparente los primeros días es normal. Escríbenos con una foto si notas cualquiera de estas señales; si hay fiebre o empeora rápido, acude también a tu médico.</p><div class="actions"><a class="btn btn-dark" href="${SITE.whatsapp}" target="_blank" rel="noopener">${ICONS.wa}Enviar foto por WhatsApp</a></div></div><ul class="checks alert">${CARE.alarma.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div></section>
