@@ -5,6 +5,16 @@ const here = new URL('.', import.meta.url);
 export const PAGES = JSON.parse(readFileSync(new URL('pages.json', here), 'utf8'));
 export const PORTFOLIOS = JSON.parse(readFileSync(new URL('portfolios.json', here), 'utf8'));
 
+// Las fotos que la web original enlazaba desde Google Drive ahora están copiadas en public/img como drive-<id>.webp.
+// Se pasan a la lista de imágenes locales; las que no se pudieron copiar (no públicas) se descartan.
+import { existsSync } from 'node:fs';
+const IMG_DIR = new URL('../public/img/thumb/', import.meta.url);
+for (const pg of Object.values(PAGES)) {
+  const local = (pg.drive || []).map((id) => 'drive-' + id).filter((k) => existsSync(new URL(k + '.webp', IMG_DIR)));
+  pg.imgs = [...new Set([...pg.imgs, ...local])];
+  pg.drive = [];
+}
+
 export const SITE = {
   name: 'INKLAB Tattoo & Piercing',
   short: 'INKLAB',
@@ -52,7 +62,7 @@ export const SERVICES = [
   { slug: 'gemas', name: 'Gemas dentales', desc: 'Un punto de brillo con intención: pieza, posición y composición pensadas para tu sonrisa.', img: '2026-09-photo-2025-11-12-19-46-19' },
   { slug: 'joyeria', name: 'Joyería', desc: 'Venta de joyería seleccionada con asesoramiento para elegir materiales, medidas y acabado.', img: '2026-09-img-4385-heic-scaled' },
   { slug: 'laser', name: 'Láser', desc: 'Eliminación o aclarado progresivo de tatuajes con valoración previa y sesiones adaptadas.', img: '2026-09-angel-piercer-y-laser' },
-  { slug: 'micropigmentacion', name: 'Micropigmentación', desc: 'Resultados naturales y equilibrados con una técnica adaptada a cada rasgo.', drive: '1wv7A1EP_SFTeBaT_mIjcPUL5kHVGu296' },
+  { slug: 'micropigmentacion', name: 'Micropigmentación', desc: 'Resultados naturales y equilibrados con una técnica adaptada a cada rasgo.', img: 'drive-1wv7A1EP_SFTeBaT_mIjcPUL5kHVGu296' },
 ];
 
 export const ARTISTS = [

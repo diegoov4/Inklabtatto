@@ -735,7 +735,7 @@ const WIZ_SERVICES = [
   ['Joyería', 'Cambio de joya o pieza de titanio', '2026-09-img-4385-heic-scaled'],
   ['Gemas dentales', 'Un punto de brillo en tu sonrisa', '2026-09-photo-2025-11-12-19-46-19'],
   ['Láser', 'Eliminar o aclarar un tatuaje', '2026-09-angel-piercer-y-laser'],
-  ['Micropigmentación', 'Cejas, labios, eyeliner o capilar', null],
+  ['Micropigmentación', 'Cejas, labios, eyeliner o capilar', 'drive-1wv7A1EP_SFTeBaT_mIjcPUL5kHVGu296'],
   ['Otro', 'Cuéntanos qué necesitas', '2026-08-captura-2026-03-04-a-las-18-09-14'],
 ];
 function cita() {
@@ -749,7 +749,7 @@ function cita() {
     <form class="wizard" data-wizard novalidate>
       <fieldset class="wiz-panel" data-step="1">
         <legend>¿Qué te quieres hacer?</legend>
-        <div class="pick-grid">${WIZ_SERVICES.map(([n, d, im]) => `<label class="pick"><input type="radio" name="service" value="${n}" required><span class="pick-img">${im ? `<img src="${img(im)}" alt="" loading="lazy">` : `<img src="${drive(PAGES.micropigmentacion.drive[0], 500)}" alt="" loading="lazy">`}</span><span class="pick-body"><strong>${n}</strong><small>${d}</small></span></label>`).join('')}</div>
+        <div class="pick-grid">${WIZ_SERVICES.map(([n, d, im]) => `<label class="pick"><input type="radio" name="service" value="${n}" required><span class="pick-img">${im ? `<img src="${img(im)}" alt="" loading="lazy">` : `<img src="${img(PAGES.micropigmentacion.imgs[0])}" alt="" loading="lazy">`}</span><span class="pick-body"><strong>${n}</strong><small>${d}</small></span></label>`).join('')}</div>
       </fieldset>
       <fieldset class="wiz-panel" data-step="2" hidden>
         <legend>¿Con quién?</legend>
@@ -862,7 +862,7 @@ servicePage('laser', {
   after: `<section class="section section-cream"><div class="wrap two-col"><figure class="photo"><img src="${img('2026-09-angel-piercer-y-laser', 'full')}" alt="Ángel, especialista en láser de INKLAB" loading="lazy"></figure><div>${kicker('Tratamientos reales')}<h2>Sigue la evolución de cada caso.</h2><p>Ángel publica casos reales de eliminación y aclarado, con la evolución sesión a sesión, en su cuenta de láser.</p><div class="actions"><a class="btn btn-dark" href="https://www.instagram.com/don_angelillo_laser/" target="_blank" rel="noopener">${ICONS.ig}@don_angelillo_laser</a></div></div></div></section>`,
 });
 servicePage('micropigmentacion', {
-  name: 'Micropigmentación', hero: 'drive:' + PAGES.micropigmentacion.drive[0], service: 'Micropigmentación',
+  name: 'Micropigmentación', hero: PAGES.micropigmentacion.imgs[0], service: 'Micropigmentación',
   factors: [
     { t: 'Cejas', p: 'Definición, estructura y corrección de asimetrías sin perder naturalidad.' },
     { t: 'Labios', p: 'Color y contorno suave para reforzar presencia y armonía.' },
