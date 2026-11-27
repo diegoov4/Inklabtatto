@@ -56,16 +56,16 @@ function nav() {
           <ul class="sub"><li><a href="/tatuajes/">Todos los tatuajes</a></li>${TATTOO_STYLES.map((s) => `<li><a href="/${s.slug}/">${esc(s.name)}</a></li>`).join('')}</ul></li>
         <li class="has-sub"><a href="/piercing/">Piercing</a><button class="sub-toggle" aria-label="Ver zonas" type="button">+</button>
           <ul class="sub"><li><a href="/piercing/">Todos los piercing</a></li>${PIERCING_ZONES.map((s) => `<li><a href="/${s.slug}/">${esc(s.name)}</a></li>`).join('')}</ul></li>
-        <li><a href="/gemas/">Gemas</a></li>
-        <li><a href="/laser/">Láser</a></li>
-        <li><a href="/micropigmentacion/">Micro</a></li>
+        <li class="has-sub"><a href="/gemas/">Más servicios</a><button class="sub-toggle" aria-label="Ver servicios" type="button">+</button>
+          <ul class="sub"><li><a href="/gemas/">Gemas dentales</a></li><li><a href="/laser/">Eliminación láser</a></li><li><a href="/micropigmentacion/">Micropigmentación</a></li><li><a href="/joyeria/">Joyería</a></li><li><a href="/cuidados/">Preparación y cuidados</a></li></ul></li>
+                <li><a href="/galeria/">Galería</a></li>
         <li><a href="/equipo/">Equipo</a></li>
         <li><a href="/contacto/">Contacto</a></li>
       </ul>
     </nav>
     <div class="header-actions">
       <a class="btn btn-gold btn-sm hide-sm" href="${SITE.whatsapp}" target="_blank" rel="noopener">${ICONS.wa}<span>WhatsApp</span></a>
-      <a class="btn btn-line btn-sm account-link" href="/entrar/" data-account>${ICONS.user}<span data-account-label>Entrar</span></a>
+      <a class="btn btn-line btn-sm account-link" href="/entrar/" data-account>${ICONS.user}<span data-account-label>Entrar</span><span class="notice" data-notice hidden></span></a>
       <button class="burger" type="button" aria-label="Abrir menú" aria-controls="main-nav" aria-expanded="false"><span></span><span></span><span></span></button>
     </div>
   </div>
@@ -78,7 +78,7 @@ function footer() {
   <div class="wrap cta-in">
     <div><p class="kicker">Hablemos de tu idea</p><h2>¿Lo hablamos?</h2><p>Cuéntanos qué quieres hacer y te ayudamos a ordenar el siguiente paso antes de reservar.</p></div>
     <div class="cta-actions">
-      <a class="btn btn-gold" href="/cuenta/#nueva">Pedir cita online</a>
+      <a class="btn btn-gold" href="/cita/">Pedir cita online</a>
       <a class="btn btn-line" href="${SITE.whatsapp}" target="_blank" rel="noopener">${ICONS.wa}WhatsApp</a>
       <a class="btn btn-line" href="tel:${SITE.phone}">${ICONS.phone}${SITE.phoneText}</a>
     </div>
@@ -92,7 +92,7 @@ function footer() {
       <div class="social"><a href="${SITE.instagram}" target="_blank" rel="noopener" aria-label="Instagram">${ICONS.ig}</a><a href="${SITE.whatsapp}" target="_blank" rel="noopener" aria-label="WhatsApp">${ICONS.wa}</a><a href="tel:${SITE.phone}" aria-label="Llamar">${ICONS.phone}</a></div>
     </div>
     <div><h3>Servicios</h3><ul><li><a href="/tatuajes/">Tatuajes</a></li><li><a href="/piercing/">Piercing</a></li><li><a href="/micropigmentacion/">Micropigmentación</a></li><li><a href="/gemas/">Gemas dentales</a></li><li><a href="/laser/">Eliminación láser</a></li><li><a href="/joyeria/">Joyería piercing</a></li></ul></div>
-    <div><h3>Estudio</h3><ul><li><a href="/equipo/">Equipo INKLAB</a></li><li><a href="/contacto/">Contacto</a></li><li><a href="/fine-line/">Fine Line</a></li><li><a href="/cover-up/">Cover Up</a></li><li><a href="/entrar/">Área de clientes</a></li></ul></div>
+    <div><h3>Estudio</h3><ul><li><a href="/equipo/">Equipo INKLAB</a></li><li><a href="/galeria/">Galería de trabajos</a></li><li><a href="/cuidados/">Preparación y cuidados</a></li><li><a href="/cita/">Pedir cita</a></li><li><a href="/contacto/">Contacto</a></li><li><a href="/entrar/">Área de clientes</a></li></ul></div>
     <div><h3>Visítanos</h3><p class="ico">${ICONS.pin}<span>Centro Comercial Plaza Aluche<br>${SITE.street} · ${SITE.postal} ${SITE.city}</span></p><p>${SITE.hours}</p><p><a href="tel:${SITE.phone}">${SITE.phoneText}</a><br><a href="mailto:${SITE.email}">${SITE.email}</a></p><a class="link-arrow" href="${SITE.maps}" target="_blank" rel="noopener">Cómo llegar ${ICONS.arrow}</a></div>
   </div>
   <div class="wrap footer-bottom">
@@ -100,6 +100,7 @@ function footer() {
     <p class="legal-links"><a href="/privacidad/">Política de privacidad</a><a href="/aviso-legal/">Aviso legal</a><a href="/cookies/">Cookies</a></p>
   </div>
 </footer>
+<div class="mobile-bar"><a class="btn btn-gold" href="/cita/">Pedir cita</a><a class="btn btn-wa" href="${SITE.whatsapp}" target="_blank" rel="noopener">${ICONS.wa}WhatsApp</a></div>
 <a class="wa-float" href="${SITE.whatsapp}" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">${ICONS.wa}</a>
 <div class="lightbox" id="lightbox" hidden><button class="lb-close" type="button" aria-label="Cerrar">×</button><button class="lb-prev" type="button" aria-label="Anterior">‹</button><img alt=""><button class="lb-next" type="button" aria-label="Siguiente">›</button></div>`;
 }
@@ -110,6 +111,13 @@ const LOCAL_BUSINESS = {
   address: { '@type': 'PostalAddress', streetAddress: 'Centro Comercial Plaza Aluche, ' + SITE.street, postalCode: SITE.postal, addressLocality: SITE.city, addressCountry: 'ES' },
   sameAs: [SITE.instagram], aggregateRating: { '@type': 'AggregateRating', ratingValue: '4.9', reviewCount: String(SITE.reviewsCount) },
 };
+
+function schemaTags(schema) {
+  const list = schema ? [schema] : [];
+  if (FAQ_ACC.length) list.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ_ACC.map((f) => ({ '@type': 'Question', name: sentence(f.q), acceptedAnswer: { '@type': 'Answer', text: f.a } })) });
+  FAQ_ACC = [];
+  return list.map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('');
+}
 
 function page({ path, title, description, body, bodyClass = '', noindex = false, schema = null, ogImage = STUDIO.interior }) {
   const out = `<!doctype html>
@@ -129,7 +137,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css?v=${BUILD}">
-${schema ? `<script type="application/ld+json">${JSON.stringify(schema)}</script>` : ''}
+${schemaTags(schema)}
 <script src="/assets/app.js?v=${BUILD}" defer></script>
 </head>
 <body class="${bodyClass}">
@@ -151,10 +159,12 @@ const BUILD = Date.now().toString(36);
 // ---------- bloques reutilizables ----------
 const kicker = (t) => (t ? `<p class="kicker">${esc(t)}</p>` : '');
 const btnWa = (label = 'Escribir por WhatsApp') => `<a class="btn btn-line" href="${SITE.whatsapp}" target="_blank" rel="noopener">${ICONS.wa}${label}</a>`;
-const btnBook = (label = 'Pedir cita online', service = '') => `<a class="btn btn-gold" href="/cuenta/${service ? `?servicio=${encodeURIComponent(service)}` : ''}#nueva">${label}</a>`;
+const btnBook = (label = 'Pedir cita online', service = '') => `<a class="btn btn-gold" href="/cita/${service ? `?servicio=${encodeURIComponent(service)}` : ''}">${label}</a>`;
 
+let FAQ_ACC = [];
 function faqBlock(items, title = 'Preguntas frecuentes', k = 'Antes de decidir') {
   if (!items.length) return '';
+  FAQ_ACC.push(...items);
   return `<section class="section"><div class="wrap narrow">${kicker(k)}<h2>${esc(title)}</h2><div class="faq">${items
     .map((f) => `<details><summary>${esc(sentence(f.q))}</summary><p>${esc(f.a)}</p></details>`).join('')}</div></div></section>`;
 }
@@ -176,7 +186,7 @@ function channels(title = 'Cuéntanos tu idea') {
   <div class="wrap">
     ${kicker('Elige cómo contactar')}<h2>${esc(title)}</h2>
     <div class="cards cards-4">
-      <a class="card channel" href="/cuenta/#nueva"><span class="num">01 · Online</span><h3>Pide cita online</h3><p>Crea tu cuenta, envía tu idea con fotos de referencia y sigue el estado de tu solicitud.</p><span class="link-arrow">Empezar ${ICONS.arrow}</span></a>
+      <a class="card channel" href="/cita/"><span class="num">01 · Online</span><h3>Pide cita online</h3><p>En 4 pasos: servicio, artista, tu idea con fotos de referencia y tus datos. Te respondemos con presupuesto.</p><span class="link-arrow">Empezar ${ICONS.arrow}</span></a>
       <a class="card channel" href="${SITE.whatsapp}" target="_blank" rel="noopener"><span class="num">02 · WhatsApp</span><h3>Escríbenos</h3><p>Cuéntanos qué necesitas y te respondemos con un WhatsApp.</p><span class="link-arrow">Abrir WhatsApp ${ICONS.arrow}</span></a>
       <a class="card channel" href="tel:${SITE.phone}"><span class="num">03 · Teléfono</span><h3>Llámanos</h3><p>Si prefieres resolverlo hablando, llama directamente al estudio.</p><span class="link-arrow">${SITE.phoneText} ${ICONS.arrow}</span></a>
       <a class="card channel" href="${SITE.instagram}" target="_blank" rel="noopener"><span class="num">04 · Instagram</span><h3>Envíanos un DM</h3><p>También puedes escribirnos por Instagram y enseñarnos referencias.</p><span class="link-arrow">@inklabmadrid ${ICONS.arrow}</span></a>
@@ -226,7 +236,7 @@ function home() {
 <section class="section">
   <div class="wrap">
     <div class="split-head">${kicker('El equipo')}<h2>Artistas que escuchan antes de tatuar.</h2><p>Cada artista tiene su lenguaje, su técnica y su forma de trabajar. Elige o te ayudamos a encontrar quién encaja mejor con tu idea.</p></div>
-    <div class="artists">${ARTISTS.map((a) => `<a class="artist" href="/equipo/#${a.id}"><img src="${img(a.img)}" alt="${esc(a.full)}" loading="lazy"><div><h3>${esc(a.name)}</h3><p>${esc(a.role)}</p><p class="tags">${a.tags.map(esc).join(' · ')}</p></div></a>`).join('')}</div>
+    <div class="artists">${ARTISTS.map((a) => `<a class="artist" href="/equipo/${a.id}/"><img src="${img(a.img)}" alt="${esc(a.full)}" loading="lazy"><div><h3>${esc(a.name)}</h3><p>${esc(a.role)}</p><p class="tags">${a.tags.map(esc).join(' · ')}</p></div></a>`).join('')}</div>
   </div>
 </section>
 
@@ -254,14 +264,16 @@ function home() {
   <div class="wrap">
     <div class="split-head">${kicker('Antes de reservar')}<h2>Sabes qué ocurrirá antes de tu sesión.</h2><p>Desde el primer mensaje hasta la cicatrización, cada paso está pensado para resolver dudas, asignarte al especialista adecuado y que sea una experiencia que quieras repetir.</p></div>
     <ol class="steps">${PROCESS.map((s, i) => `<li><span class="num">${String(i + 1).padStart(2, '0')}</span><h3>${esc(s.t)}</h3><p>${esc(s.p)}</p></li>`).join('')}</ol>
+    <div class="actions">${btnBook('Empezar: cuéntanos tu idea')}<a class="btn btn-line" href="/cuidados/">¿Primera vez? Cómo prepararte</a></div>
   </div>
 </section>
 
 <section class="section section-dark">
   <div class="wrap">
     <div class="split-head">${kicker('Trabajos reales')}<h2>Hecho en INKLAB.</h2><p>Una muestra de tatuajes y piercings del estudio. Pulsa ♥ para guardar los que te inspiren en tu área de cliente.</p></div>
+    <div class="chips style-strip">${TATTOO_STYLES.map((s) => `<a class="chip" href="/galeria/?estilo=${s.slug}">${esc(s.name)}</a>`).join('')}<a class="chip" href="/galeria/?estilo=piercing">Piercing</a></div>
     ${gallery(HOME_GALLERY, 'inicio', 'Trabajo de INKLAB')}
-    <p class="center"><a class="btn btn-line" href="/equipo/">Ver portfolios del equipo</a></p>
+    <p class="center"><a class="btn btn-gold" href="/galeria/">Ver la galería completa</a> <a class="btn btn-line" href="/equipo/">Conocer al equipo</a></p>
   </div>
 </section>
 
@@ -458,11 +470,12 @@ ${ARTISTS.map((a, i) => `
       <img src="${img(a.img)}" alt="${esc(a.full)}" loading="lazy">
       <div>${kicker(a.role)}<h2>${esc(a.full)}</h2>${a.bio.map((p) => `<p>${esc(p)}</p>`).join('')}
         <p class="tags">${a.tags.map((t) => `<span class="chip chip-sm">${esc(t)}</span>`).join('')}</p>
-        <div class="actions"><a class="btn btn-gold" href="/cuenta/?artista=${encodeURIComponent(a.name)}#nueva">Pedir cita con ${esc(a.name)}</a>${a.ig.map((h) => `<a class="btn btn-line" href="https://www.instagram.com/${h}/" target="_blank" rel="noopener">${ICONS.ig}@${h}</a>`).join('')}</div>
+        <div class="actions"><a class="btn btn-gold" href="/cita/?artista=${encodeURIComponent(a.name)}">Pedir cita con ${esc(a.name)}</a>${a.ig.map((h) => `<a class="btn btn-line" href="https://www.instagram.com/${h}/" target="_blank" rel="noopener">${ICONS.ig}@${h}</a>`).join('')}</div>
       </div>
     </div>
     <h3 class="gallery-title">Trabajos de ${esc(a.name)}</h3>
-    ${gallery(PORTFOLIOS[a.id] || [], 'equipo-' + a.id, 'Trabajo de ' + a.full)}
+    ${gallery((PORTFOLIOS[a.id] || []).slice(0, 8), 'equipo-' + a.id, 'Trabajo de ' + a.full)}
+    <p class="center"><a class="btn btn-line" href="/equipo/${a.id}/">Ver portfolio completo de ${esc(a.name)} (${(PORTFOLIOS[a.id] || []).length})</a></p>
   </div>
 </section>`).join('')}
 ${channels('¿Lo hablamos?')}`;
@@ -500,7 +513,7 @@ ${channels('¿Lo hablamos?')}
       <div class="row">${field('zone', 'Zona del cuerpo')}${field('size', 'Tamaño aproximado')}</div>
       <label class="field"><span>Cuéntanos tu idea</span><textarea name="idea" rows="5" required></textarea></label>
       <label class="hp" aria-hidden="true">No rellenar<input name="website" tabindex="-1" autocomplete="off"></label>
-      <label class="check"><input type="checkbox" name="privacy" required> He leído y acepto la <a href="/privacidad/" target="_blank">política de privacidad</a>.</label>
+      <label class="check"><input type="checkbox" name="privacy" required> <span>He leído y acepto la <a href="/privacidad/" target="_blank">política de privacidad</a>.</span></label>
       <button class="btn btn-gold" type="submit">Enviar mi idea</button>
       <p class="form-msg" role="status"></p>
     </form>
@@ -534,7 +547,7 @@ function entrar() {
         ${field('email', 'Email', 'email', 'required autocomplete="email"')}
         ${field('phone', 'Teléfono (opcional)', 'tel', 'autocomplete="tel"')}
         ${field('password', 'Contraseña (mín. 8 caracteres)', 'password', 'required minlength="8" autocomplete="new-password"')}
-        <label class="check"><input type="checkbox" name="privacy" required> He leído y acepto la <a href="/privacidad/" target="_blank">política de privacidad</a>.</label>
+        <label class="check"><input type="checkbox" name="privacy" required> <span>He leído y acepto la <a href="/privacidad/" target="_blank">política de privacidad</a>.</span></label>
         <button class="btn btn-gold btn-block" type="submit">Crear mi cuenta</button>
         <p class="form-msg" role="status"></p>
       </form>
@@ -551,29 +564,12 @@ function cuenta() {
     <div class="dash-head"><div>${kicker('Área de clientes')}<h1>Hola, <span data-user-name>…</span></h1></div><div class="actions"><a class="btn btn-line btn-sm" href="/admin/" data-admin-only hidden>Panel del estudio</a><button class="btn btn-line btn-sm" type="button" data-logout>Cerrar sesión</button></div></div>
     <nav class="tabs dash-tabs" role="tablist">
       <button type="button" role="tab" data-tab="solicitudes" aria-selected="true">Mis solicitudes</button>
-      <button type="button" role="tab" data-tab="nueva" aria-selected="false">Nueva solicitud</button>
+      <a class="tab-link" href="/cita/">+ Pedir cita</a>
       <button type="button" role="tab" data-tab="favoritos" aria-selected="false">Mis diseños</button>
       <button type="button" role="tab" data-tab="perfil" aria-selected="false">Mi perfil</button>
     </nav>
 
     <div class="panel" data-panel="solicitudes"><div class="req-list" data-requests><p class="muted">Cargando…</p></div></div>
-
-    <div class="panel" data-panel="nueva" hidden>
-      <form class="form card" data-form="request" novalidate>
-        <h2>Cuéntanos tu idea</h2>
-        <p class="muted">No hace falta que tengas el diseño cerrado. Te responderemos aquí y por WhatsApp o email.</p>
-        <div class="row">${serviceSelect()}${artistSelect()}</div>
-        <div class="row">${field('zone', 'Zona del cuerpo')}${field('size', 'Tamaño aproximado (cm)')}</div>
-        <label class="field"><span>Describe tu idea</span><textarea name="idea" rows="6" required placeholder="Qué quieres hacer, estilo, significado, si es un cover up…"></textarea></label>
-        ${field('availability', 'Disponibilidad (días / horas que te vienen bien)')}
-        <div class="field"><span>Fotos de referencia (hasta 5)</span>
-          <label class="drop"><input type="file" accept="image/*" multiple data-upload><span>Pulsa para añadir fotos · JPG, PNG, WEBP o HEIC · máx. 6 MB</span></label>
-          <div class="thumbs" data-upload-list></div></div>
-        <div class="row">${field('phone', 'Teléfono de contacto', 'tel', 'autocomplete="tel"')}</div>
-        <button class="btn btn-gold" type="submit">Enviar solicitud</button>
-        <p class="form-msg" role="status"></p>
-      </form>
-    </div>
 
     <div class="panel" data-panel="favoritos" hidden><p class="muted">Pulsa ♥ en cualquier galería de la web para guardar diseños aquí y enseñárnoslos en tu cita.</p><div class="gallery" data-favorites></div></div>
 
@@ -595,6 +591,7 @@ function admin() {
     <div class="dash-head"><div>${kicker('Panel del estudio')}<h1>Solicitudes</h1></div><div class="actions"><a class="btn btn-line btn-sm" href="/cuenta/">Mi cuenta</a><button class="btn btn-line btn-sm" type="button" data-logout>Cerrar sesión</button></div></div>
     <nav class="tabs dash-tabs" role="tablist"><button type="button" role="tab" data-tab="a-solicitudes" aria-selected="true">Solicitudes</button><button type="button" role="tab" data-tab="a-clientes" aria-selected="false">Clientes</button></nav>
     <div class="panel" data-panel="a-solicitudes">
+      <div class="admin-tools"><input type="search" placeholder="Buscar por nombre, teléfono, email o idea…" data-admin-search aria-label="Buscar solicitudes"></div>
       <div class="chips status-filter" data-status-filter></div>
       <div class="req-list" data-admin-requests><p class="muted">Cargando…</p></div>
     </div>
@@ -638,6 +635,217 @@ function extras() {
   writeFileSync(join(ROOT, 'favicon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#050505"/><path d="M32 9 58 55H6Z" fill="none" stroke="#B89B5E" stroke-width="4"/></svg>`);
 }
 
+
+// ---------- GALERÍA FILTRABLE ----------
+const EXCLUDE = /cartel-rosca|ver-fotos|rosca-premium|chatgpt-image|f29224a3|patri-tatuadora|angel-piercer|foto-angel|asesoria|kak01896|2ba60069|photo-2026-08-10/;
+function galleryData() {
+  const map = new Map();
+  const add = (key, { artist, tags = [] }) => {
+    if (!key.startsWith('drive:') && EXCLUDE.test(key)) return;
+    const it = map.get(key) || { key, artist: '', tags: new Set() };
+    if (artist) it.artist = artist;
+    tags.forEach((t) => it.tags.add(t));
+    map.set(key, it);
+  };
+  const fromPage = (slug) => [...PAGES[slug].imgs, ...PAGES[slug].drive.map((d) => 'drive:' + d)];
+  const sources = [];
+  for (const a of ARTISTS) sources.push((PORTFOLIOS[a.id] || []).map((k) => [k, { artist: a.id, tags: [a.id === 'angel' ? 'piercing' : 'tatuaje'] }]));
+  for (const st of TATTOO_STYLES) sources.push(fromPage(st.slug).map((k) => [k, { tags: ['tatuaje', st.slug] }]));
+  for (const z of PIERCING_ZONES.filter((z) => z.slug !== 'joyeria')) sources.push(fromPage(z.slug).map((k) => [k, { tags: ['piercing'] }]));
+  sources.push([...STUDIO.jewelry, ...fromPage('joyeria')].map((k) => [k, { tags: ['joyeria'] }]));
+  sources.push([...new Set(['2026-09-img-5051', '2026-09-photo-2025-11-12-19-42-27', '2026-09-photo-2025-11-12-19-46-19', ...fromPage('gemas'), ...fromPage('gemas-dentales')])].map((k) => [k, { tags: ['gemas'] }]));
+  sources.push(fromPage('micropigmentacion').map((k) => [k, { tags: ['micro'] }]));
+  sources.push(fromPage('tatuajes').map((k) => [k, { tags: ['tatuaje'] }]));
+  sources.push(fromPage('piercing').map((k) => [k, { tags: ['piercing'] }]));
+  // Intercala las fuentes para que la galería salga variada
+  const max = Math.max(...sources.map((x) => x.length));
+  for (let i = 0; i < max; i++) for (const src of sources) if (src[i]) add(...src[i]);
+  return [...map.values()];
+}
+const GALLERY_FILTERS = [
+  ['tatuaje', 'Tatuajes'], ...TATTOO_STYLES.map((s) => [s.slug, s.name]), ['piercing', 'Piercing'], ['joyeria', 'Joyería'], ['gemas', 'Gemas dentales'], ['micro', 'Micropigmentación'],
+];
+
+function galeria() {
+  const items = galleryData();
+  const body = `
+<section class="page-hero">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Ruta"><a href="/">Inicio</a> / <span>Galería</span></nav>
+    ${kicker(`Galería · ${items.length} trabajos reales`)}
+    <h1>Encuentra tu estilo. Encuentra tu artista.</h1>
+    <p class="lead">Filtra por artista o por estilo. Pulsa ♥ para guardar lo que te inspire y enséñanoslo cuando pidas tu cita.</p>
+  </div>
+</section>
+<section class="section section-dark gallery-page">
+  <div class="wrap">
+    <div class="filters" data-gallery-filters>
+      <div class="filter-row"><span class="filter-label">Artista</span><div class="chips"><button class="chip on" type="button" data-f-artist="">Todos</button>${ARTISTS.map((a) => `<button class="chip" type="button" data-f-artist="${a.id}">${esc(a.name)}</button>`).join('')}</div></div>
+      <div class="filter-row"><span class="filter-label">Estilo</span><div class="chips"><button class="chip on" type="button" data-f-tag="">Todo</button>${GALLERY_FILTERS.map(([k, n]) => `<button class="chip" type="button" data-f-tag="${k}">${esc(n)}</button>`).join('')}</div></div>
+    </div>
+    <p class="filter-count" data-gallery-count></p>
+    <div class="gallery" data-gallery>${items.map((it) => galleryItem(it.key, 'galeria', 'Trabajo de INKLAB').replace('<figure class="g-item">', `<figure class="g-item" data-artist="${it.artist}" data-tags="${[...it.tags].join(' ')}">`)).join('')}</div>
+    <p class="center"><button class="btn btn-line" type="button" data-gallery-more>Ver más trabajos</button></p>
+    <div class="empty dark" data-gallery-empty hidden><p>No hay trabajos con esa combinación. Prueba con otro filtro.</p></div>
+  </div>
+</section>`;
+  page({ path: '/galeria/', title: 'Galería de tatuajes y piercings | INKLAB Madrid', description: `Más de ${items.length} trabajos reales de INKLAB: tatuajes fine line, blackwork, old school, anime, realismo, cover up, piercings, gemas y micropigmentación. Filtra por artista y estilo.`, body, ogImage: '2026-10-20-koi-tatuaje' });
+}
+
+// ---------- PÁGINA DE CADA ARTISTA ----------
+function artistPage(a) {
+  const reviews = REVIEWS.filter((r) => r.text.includes(a.name));
+  const port = PORTFOLIOS[a.id] || [];
+  const others = ARTISTS.filter((x) => x.id !== a.id);
+  const body = `
+<section class="page-hero artist-hero">
+  <div class="wrap profile-head">
+    <img src="${img(a.img, 'full')}" alt="${esc(a.full)}" fetchpriority="high">
+    <div>
+      <nav class="crumbs" aria-label="Ruta"><a href="/">Inicio</a> / <a href="/equipo/">Equipo</a> / <span>${esc(a.full)}</span></nav>
+      ${kicker(a.role)}<h1>${esc(a.full)}</h1>
+      ${a.bio.map((p) => `<p class="lead">${esc(p)}</p>`).join('')}
+      <p class="tags">${a.tags.map((t) => `<span class="chip chip-sm">${esc(t)}</span>`).join('')}</p>
+      <div class="actions"><a class="btn btn-gold" href="/cita/?artista=${encodeURIComponent(a.name)}">Pedir cita con ${esc(a.name)}</a>${a.ig.map((h) => `<a class="btn btn-line" href="https://www.instagram.com/${h}/" target="_blank" rel="noopener">${ICONS.ig}@${h}</a>`).join('')}</div>
+    </div>
+  </div>
+</section>
+<section class="section section-dark">
+  <div class="wrap">
+    <div class="split-head">${kicker('Portfolio')}<h2>Trabajos de ${esc(a.name)}.</h2><p>${port.length} trabajos reales. Pulsa ♥ para guardar los que te inspiren y enséñaselos en tu cita.</p></div>
+    ${gallery(port, 'artista-' + a.id, 'Trabajo de ' + a.full)}
+  </div>
+</section>
+${reviews.length ? `<section class="section"><div class="wrap">${kicker('Opiniones en Google')}<h2>Lo que dicen de ${esc(a.name)}.</h2><div class="cards cards-${Math.min(reviews.length, 3)}">${reviews.map((r) => `<blockquote class="card review-light"><span class="stars">${ICONS.star.repeat(5)}</span><p>${esc(r.text)}</p><cite>${esc(r.name)}</cite></blockquote>`).join('')}</div></div></section>` : ''}
+<section class="section section-cream">
+  <div class="wrap">${kicker('Resto del equipo')}<h2>Conoce también a…</h2>
+    <div class="artists artists-3">${others.map((o) => `<a class="artist" href="/equipo/${o.id}/"><img src="${img(o.img)}" alt="${esc(o.full)}" loading="lazy"><div><h3>${esc(o.name)}</h3><p>${esc(o.role)}</p><p class="tags">${o.tags.map(esc).join(' · ')}</p></div></a>`).join('')}</div>
+  </div>
+</section>`;
+  page({ path: `/equipo/${a.id}/`, title: `${a.full} · ${a.role} en Madrid | INKLAB`, description: `${a.full}, ${a.role.toLowerCase()} en INKLAB (Aluche, Madrid). Especialidades: ${a.tags.join(', ')}. Mira su portfolio y pide cita.`, body, ogImage: a.img });
+}
+
+// ---------- ASISTENTE DE CITA ----------
+const WIZ_SERVICES = [
+  ['Tatuaje', 'Diseño nuevo, pequeño o de gran formato', '2026-10-20-koi-tatuaje'],
+  ['Cover up', 'Cubrir o transformar un tatuaje antiguo', '2026-10-tatuaje-blackwoirk-aluche-madrid-16'],
+  ['Piercing', 'Oreja, nariz, labio, ombligo, microdermal…', '2026-09-piercing-madrid-inklab-titanio-5'],
+  ['Joyería', 'Cambio de joya o pieza de titanio', '2026-09-img-4385-heic-scaled'],
+  ['Gemas dentales', 'Un punto de brillo en tu sonrisa', '2026-09-photo-2025-11-12-19-46-19'],
+  ['Láser', 'Eliminar o aclarar un tatuaje', '2026-09-angel-piercer-y-laser'],
+  ['Micropigmentación', 'Cejas, labios, eyeliner o capilar', null],
+  ['Otro', 'Cuéntanos qué necesitas', '2026-08-captura-2026-03-04-a-las-18-09-14'],
+];
+function cita() {
+  const body = `
+<section class="wizard-wrap">
+  <div class="wrap narrow">
+    ${kicker('Pide tu cita · sin compromiso')}
+    <h1>Cuéntanos tu idea.</h1>
+    <p class="lead-dark">En 4 pasos. Revisamos tu idea, te asignamos al especialista adecuado y te respondemos con propuesta y presupuesto antes de reservar.</p>
+    <ol class="wiz-steps" data-wiz-steps><li class="on">Servicio</li><li>Artista</li><li>Tu idea</li><li>Tus datos</li></ol>
+    <form class="wizard" data-wizard novalidate>
+      <fieldset class="wiz-panel" data-step="1">
+        <legend>¿Qué te quieres hacer?</legend>
+        <div class="pick-grid">${WIZ_SERVICES.map(([n, d, im]) => `<label class="pick"><input type="radio" name="service" value="${n}" required><span class="pick-img">${im ? `<img src="${img(im)}" alt="" loading="lazy">` : `<img src="${drive(PAGES.micropigmentacion.drive[0], 500)}" alt="" loading="lazy">`}</span><span class="pick-body"><strong>${n}</strong><small>${d}</small></span></label>`).join('')}</div>
+      </fieldset>
+      <fieldset class="wiz-panel" data-step="2" hidden>
+        <legend>¿Con quién?</legend>
+        <p class="muted" data-artist-hint>Si no lo tienes claro, elige «Que me recomendéis» y asignamos tu idea al artista que mejor encaje.</p>
+        <div class="pick-grid pick-artists"><label class="pick"><input type="radio" name="artist" value="" checked><span class="pick-img pick-any">?</span><span class="pick-body"><strong>Que me recomendéis</strong><small>Lo valoramos por estilo y tamaño</small></span></label>${ARTISTS.map((a) => `<label class="pick" data-artist-id="${a.id}"><input type="radio" name="artist" value="${esc(a.name)}"><span class="pick-img"><img src="${img(a.img)}" alt="" loading="lazy"></span><span class="pick-body"><strong>${esc(a.full)}</strong><small>${a.tags.map(esc).join(' · ')}</small></span></label>`).join('')}</div>
+      </fieldset>
+      <fieldset class="wiz-panel" data-step="3" hidden>
+        <legend>Tu idea</legend>
+        <div class="row">${field('zone', 'Zona del cuerpo', 'text', 'placeholder="Antebrazo, helix, espalda…"')}${field('size', 'Tamaño aproximado', 'text', 'placeholder="Ej.: 10 cm, palma de la mano…"')}</div>
+        <label class="field"><span>Describe tu idea</span><textarea name="idea" rows="5" required placeholder="Qué quieres hacer, estilo, significado, si es tu primer tatuaje, si quieres cubrir uno antiguo…"></textarea></label>
+        ${field('availability', 'Disponibilidad (opcional)', 'text', 'placeholder="Ej.: tardes entre semana, sábados por la mañana"')}
+        <div class="field"><span>Fotos de referencia (opcional, hasta 5)</span>
+          <label class="drop"><input type="file" accept="image/*" multiple data-wiz-files><span>Pulsa para añadir fotos: referencias, la zona del cuerpo o el tatuaje que quieres cubrir</span></label>
+          <div class="thumbs" data-wiz-thumbs></div></div>
+      </fieldset>
+      <fieldset class="wiz-panel" data-step="4" hidden>
+        <legend>¿Cómo te contactamos?</legend>
+        <div data-guest>
+          ${field('name', 'Nombre', 'text', 'required autocomplete="name"')}
+          <div class="row">${field('phone', 'Teléfono / WhatsApp', 'tel', 'autocomplete="tel"')}${field('email', 'Email', 'email', 'autocomplete="email"')}</div>
+          <label class="check check-box"><input type="checkbox" name="create_account" data-create-account> <span><strong>Crear mi cuenta</strong> para seguir el estado de la solicitud, recibir la respuesta del estudio y adjuntar las fotos. <em data-photos-note hidden>(Necesario para enviar las fotos.)</em></span></label>
+          <div data-password hidden>${field('password', 'Elige una contraseña (mín. 8 caracteres)', 'password', 'minlength="8" autocomplete="new-password"')}<p class="note">¿Ya tienes cuenta? <a href="/entrar/?next=/cita/">Inicia sesión</a>.</p></div>
+          <label class="check"><input type="checkbox" name="privacy" required> <span>He leído y acepto la <a href="/privacidad/" target="_blank">política de privacidad</a>.</span></label>
+        </div>
+        <div data-member hidden><p class="card">Enviarás la solicitud como <strong data-member-name></strong>. La verás en <a href="/cuenta/">tu cuenta</a> junto con la respuesta del estudio.</p>${field('phone_member', 'Teléfono de contacto', 'tel', 'autocomplete="tel"')}</div>
+        <label class="hp" aria-hidden="true">No rellenar<input name="website" tabindex="-1" autocomplete="off"></label>
+        <div class="summary" data-summary></div>
+      </fieldset>
+      <p class="form-msg" role="status"></p>
+      <div class="wiz-nav"><button class="btn btn-line" type="button" data-wiz-back hidden>Atrás</button><button class="btn btn-gold" type="button" data-wiz-next>Continuar</button><button class="btn btn-gold" type="submit" data-wiz-submit hidden>Enviar solicitud</button></div>
+    </form>
+    <div class="wiz-done card" data-wiz-done hidden>
+      <span class="done-mark">✓</span>
+      <h2>¡Recibido!</h2>
+      <p>Revisamos tu idea y te respondemos lo antes posible con propuesta, artista y presupuesto. Normalmente por WhatsApp o en tu cuenta.</p>
+      <div class="actions"><a class="btn btn-gold" href="/cuenta/" data-done-account hidden>Ver mi solicitud</a><a class="btn btn-line" href="/cuidados/">Cómo prepararte</a><a class="btn btn-line" href="/galeria/">Ver la galería</a></div>
+    </div>
+    <p class="note center">¿Prefieres hablar? <a href="${SITE.whatsapp}" target="_blank" rel="noopener">WhatsApp</a> · <a href="tel:${SITE.phone}">${SITE.phoneText}</a></p>
+  </div>
+</section>`;
+  page({ path: '/cita/', title: 'Pide tu cita | INKLAB Tattoo & Piercing Madrid', description: 'Pide cita en INKLAB en 4 pasos: elige servicio y artista, cuéntanos tu idea con fotos de referencia y te respondemos con presupuesto.', body, bodyClass: 'app-page' });
+}
+
+
+// ---------- PREPARACIÓN Y CUIDADOS ----------
+const CARE = {
+  antes: [
+    ['Descansa y come antes', 'Ven habiendo dormido bien y con algo en el estómago. Una sesión con el estómago vacío se hace mucho más larga.'],
+    ['Nada de alcohol', 'Evita el alcohol las 24 horas anteriores: aumenta el sangrado y empeora la sesión.'],
+    ['Piel cuidada, sin quemaduras', 'Hidrata la zona los días previos y no tomes el sol ni rayos UVA sobre ella. Si hay heridas o irritación, avísanos antes.'],
+    ['Ropa cómoda', 'Elige ropa que deje la zona accesible y que no te importe manchar.'],
+    ['Cuéntanos tu salud', 'Si tomas medicación, tienes alergias, diabetes, problemas de coagulación o estás embarazada, coméntalo al reservar para valorarlo contigo.'],
+    ['Menores de edad', 'Para tatuar o perforar a menores es necesaria la autorización y presencia de madre, padre o tutor legal, según la normativa.'],
+  ],
+  tattoo: [
+    ['Primeras horas', 'Respeta el tiempo que te indique tu artista para retirar el film o apósito. Después, lávate bien las manos y limpia el tatuaje con agua tibia y jabón neutro, sin frotar.'],
+    ['Secar e hidratar', 'Seca con papel desechable a toquecitos y aplica una capa muy fina de la crema recomendada, 2 o 3 veces al día. Mejor poca que mucha.'],
+    ['No rascar ni arrancar', 'Es normal que pique y se pele. No rasques ni quites las costras: se puede llevar tinta.'],
+    ['Sin baños ni sol', 'Evita piscina, mar, bañera, sauna y sol directo hasta que esté curado (unas 2–4 semanas). Después, protector solar alto siempre.'],
+    ['Ropa y deporte', 'Usa ropa holgada que no roce y modera el deporte intenso los primeros días si afecta a la zona.'],
+  ],
+  piercing: [
+    ['Limpieza', 'Limpia con suero fisiológico estéril 1 o 2 veces al día y seca con gasa o papel desechable. Sin alcohol, agua oxigenada ni pomadas salvo indicación.'],
+    ['No tocar ni girar', 'No gires ni muevas la joya. Tócala solo con las manos limpias y lo justo para limpiar.'],
+    ['Cuidado con la presión', 'No duermas sobre la perforación (en oreja, un cojín de viaje ayuda) y evita gorros, auriculares o ropa que roce.'],
+    ['Paciencia con la joya', 'No cambies la joya inicial antes de tiempo. En muchas zonas hay que hacer downsize cuando baja la inflamación: te avisamos cuándo.'],
+    ['Boca: labio y lengua', 'Enjuagues sin alcohol tras comer, comida blanda y fría los primeros días, y evita tabaco y alcohol todo lo posible.'],
+  ],
+  alarma: ['Enrojecimiento o calor que aumentan después del tercer día', 'Pus amarillo o verde, mal olor', 'Fiebre o malestar general', 'Dolor que va a más en lugar de a menos', 'La joya se hunde, migra o la piel la rechaza'],
+};
+function cuidados() {
+  const list = (items) => `<div class="cards cards-3">${items.map(([t, p], i) => `<div class="card"><span class="num">${String(i + 1).padStart(2, '0')}</span><h3>${esc(t)}</h3><p>${esc(p)}</p></div>`).join('')}</div>`;
+  const faq = [
+    { q: '¿Cuánto tarda en curar un tatuaje?', a: 'La capa superficial suele curar en 2–4 semanas, aunque la piel termina de asentarse en uno o dos meses. Si al curar ves zonas que necesitan repaso, consúltanos.' },
+    { q: '¿Cuánto tarda en curar un piercing?', a: 'Depende de la zona: lóbulo 2–3 meses aprox.; cartílago 8–12 meses; septum 3–4 meses; ombligo 6–12 meses; lengua 2–3 meses. Puedes ver cada zona en la sección de piercing.' },
+    { q: '¿Puedo ir a la playa o a la piscina después de tatuarme?', a: 'Mejor no hasta que el tatuaje esté curado. El agua con cloro o salada y el sol pueden irritar la piel y afectar al color.' },
+    { q: '¿Qué hago si tengo una duda durante la curación?', a: 'Escríbenos por WhatsApp con una foto. El seguimiento forma parte del servicio.' },
+  ];
+  const body = `
+<section class="page-hero has-img">
+  <img class="hero-media" src="${img('2026-08-asesoria-clientes-vertical-03', 'full')}" alt="" fetchpriority="high">
+  <div class="hero-shade"></div>
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Ruta"><a href="/">Inicio</a> / <span>Preparación y cuidados</span></nav>
+    ${kicker('Antes · durante · después')}
+    <h1>Preparación y cuidados.</h1>
+    <p class="lead">Todo lo que necesitas saber antes de tu cita y cómo cuidar tu tatuaje o tu piercing para que cure bien. Sigue siempre las indicaciones concretas que te dé tu artista.</p>
+    <nav class="chips" aria-label="Secciones"><a class="chip" href="#antes">Antes de tu cita</a><a class="chip" href="#tatuaje">Cuidados del tatuaje</a><a class="chip" href="#piercing">Cuidados del piercing</a><a class="chip" href="#alarma">Cuándo consultarnos</a></nav>
+  </div>
+</section>
+<section class="section section-cream" id="antes"><div class="wrap">${kicker('Antes de tu cita')}<h2>Llega preparado.</h2>${list(CARE.antes)}</div></section>
+<section class="section" id="tatuaje"><div class="wrap">${kicker('Cuidados del tatuaje')}<h2>Las primeras semanas mandan.</h2>${list(CARE.tattoo)}</div></section>
+<section class="section section-dark" id="piercing"><div class="wrap">${kicker('Cuidados del piercing')}<h2>Menos tocar. Más paciencia.</h2>${list(CARE.piercing)}<p class="center"><a class="btn btn-line" href="/piercing/">Tiempos de curación por zona</a></p></div></section>
+<section class="section section-cream" id="alarma"><div class="wrap two-col"><div>${kicker('Señales de alarma')}<h2>Cuándo consultarnos.</h2><p>Un poco de enrojecimiento, inflamación o líquido transparente los primeros días es normal. Escríbenos con una foto si notas cualquiera de estas señales; si hay fiebre o empeora rápido, acude también a tu médico.</p><div class="actions"><a class="btn btn-dark" href="${SITE.whatsapp}" target="_blank" rel="noopener">${ICONS.wa}Enviar foto por WhatsApp</a></div></div><ul class="checks alert">${CARE.alarma.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div></section>
+${faqBlock(faq, 'Dudas habituales.')}`;
+  page({ path: '/cuidados/', title: 'Cuidados del tatuaje y del piercing | INKLAB Madrid', description: 'Cómo prepararte para tu cita y cómo cuidar tu tatuaje o piercing: limpieza, cremas, tiempos de curación y señales de alarma.', body, ogImage: '2026-08-asesoria-clientes-vertical-03', faq });
+}
+
 // ---------- construir ----------
 home();
 tatuajes();
@@ -662,6 +870,10 @@ servicePage('micropigmentacion', {
   galleryTitle: 'Resultados sobre piel real.',
 });
 equipo();
+ARTISTS.forEach(artistPage);
+galeria();
+cita();
+cuidados();
 contacto();
 entrar();
 cuenta();

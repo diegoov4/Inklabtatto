@@ -1,7 +1,7 @@
 // Base de datos SQLite dentro de un Durable Object (consistencia fuerte, sin servicios extra).
 // Expone una interfaz compatible con D1: db.prepare(sql).bind(...).first() / .all() / .run()
 import { DurableObject } from 'cloudflare:workers';
-import { SCHEMA } from './schema.js';
+import { SCHEMA, MIGRATIONS } from './schema.js';
 
 export class Store extends DurableObject {
   constructor(ctx, env) {
@@ -9,6 +9,7 @@ export class Store extends DurableObject {
     this.sql = ctx.storage.sql;
     ctx.blockConcurrencyWhile(async () => {
       for (const stmt of SCHEMA.split(';').map((s) => s.trim()).filter(Boolean)) this.sql.exec(stmt);
+      for (const m of MIGRATIONS) { try { this.sql.exec(m); } catch { /* ya aplicada */ } }
     });
   }
 

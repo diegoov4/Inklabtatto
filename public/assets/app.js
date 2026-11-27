@@ -50,7 +50,7 @@
     const a = e.target.closest('a[data-lightbox]');
     if (!a || !lb) return;
     e.preventDefault();
-    group = $$(`a[data-lightbox="${a.dataset.lightbox}"]`);
+    group = $$(`a[data-lightbox="${a.dataset.lightbox}"]`).filter((x) => !x.closest('.is-hidden'));
     show(group.indexOf(a));
     lb.hidden = false; document.body.style.overflow = 'hidden';
   });
@@ -74,7 +74,12 @@
   let me = null;
   const ready = api('/api/auth/me').then((d) => (me = d.user)).catch(() => null).then(() => {
     const label = $('[data-account-label]');
-    if (me && label) { label.textContent = 'Mi cuenta'; $('[data-account]').href = '/cuenta/'; }
+    if (me && label) {
+      label.textContent = 'Mi cuenta';
+      $('[data-account]').href = me.role === 'admin' && me.notices ? '/admin/' : '/cuenta/';
+      const n = $('[data-notice]');
+      if (n && me.notices) { n.textContent = me.notices > 9 ? '9+' : me.notices; n.hidden = false; n.title = me.role === 'admin' ? 'Solicitudes nuevas' : 'Novedades en tus solicitudes'; }
+    }
     return me;
   });
 
@@ -168,8 +173,8 @@
   }
 
   function reqCard(r, admin) {
-    return `<article class="req" data-id="${r.id}">
-      <div class="req-top"><h3>${esc(r.service)}${r.artist ? ' · ' + esc(r.artist) : ''}${admin ? ' — ' + esc(r.name) : ''}</h3><span class="badge ${r.status}">${STATUS[r.status] || r.status}</span></div>
+    return `<article class="req${r.unread ? ' unread' : ''}" data-id="${r.id}" data-search="${esc([r.name, r.phone, r.email, r.idea, r.service, r.artist].join(' ').toLowerCase())}">
+      <div class="req-top"><h3>${esc(r.service)}${r.artist ? ' · ' + esc(r.artist) : ''}${admin ? ' — ' + esc(r.name) : ''}${r.unread ? '<span class="new-tag">Novedad</span>' : ''}</h3><span class="badge ${r.status}">${STATUS[r.status] || r.status}</span></div>
       ${progress(r.status)}
       <p class="meta">Solicitud #${r.id} · ${fmtDate(r.created_at)}${r.zone ? ' · Zona: ' + esc(r.zone) : ''}${r.size ? ' · Tamaño: ' + esc(r.size) : ''}</p>
       ${admin ? `<p class="meta">${r.phone ? `<a href="tel:${esc(r.phone)}">${esc(r.phone)}</a> · <a href="https://wa.me/${esc(r.phone.replace(/\D/g, '').replace(/^(?=[67])/, '34'))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${r.email ? ` · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ''}${r.user_id ? '' : ' · (formulario web, sin cuenta)'}</p>` : ''}
@@ -185,8 +190,9 @@
     const box = $('[data-requests]');
     try {
       const { requests } = await api('/api/requests');
+      const n = $('[data-notice]'); if (n && me?.role !== 'admin') n.hidden = true;
       box.innerHTML = requests.length ? requests.map((r) => reqCard(r)).join('')
-        : `<div class="empty"><h3>Aún no tienes solicitudes</h3><p class="muted">Cuéntanos tu idea y te asignaremos al especialista adecuado.</p><button class="btn btn-gold" type="button" data-goto="nueva">Nueva solicitud</button></div>`;
+        : `<div class="empty"><h3>Aún no tienes solicitudes</h3><p class="muted">Cuéntanos tu idea y te asignaremos al especialista adecuado.</p><a class="btn btn-gold" href="/cita/">Pedir cita</a></div>`;
     } catch (err) { box.innerHTML = `<p class="form-msg err">${esc(err.message)}</p>`; }
   }
 
@@ -204,43 +210,9 @@
     if (u.role === 'admin') $('[data-admin-only]').hidden = false;
     const select = tabs($('.dash-tabs'), (t) => { if (t === 'solicitudes') loadRequests(); if (t === 'favoritos') loadFavorites(); });
     const start = location.hash.slice(1);
-    select(['nueva', 'favoritos', 'perfil'].includes(start) ? start : 'solicitudes');
+    if (start === 'nueva') { location.replace('/cita/' + location.search); return; }
+    select(['favoritos', 'perfil'].includes(start) ? start : 'solicitudes');
     document.addEventListener('click', (e) => { const g = e.target.closest('[data-goto]'); if (g) select(g.dataset.goto, true); });
-
-    // Prefijar servicio / artista desde los botones de la web
-    const p = new URLSearchParams(location.search);
-    const rf = $('form[data-form=request]');
-    if (p.get('servicio')) rf.service.value = p.get('servicio');
-    if (p.get('artista')) rf.artist.value = p.get('artista');
-    if (u.phone) rf.phone.value = u.phone;
-
-    // Subida de fotos de referencia
-    const keys = [];
-    const list = $('[data-upload-list]');
-    $('[data-upload]').addEventListener('change', async (e) => {
-      for (const file of [...e.target.files]) {
-        if (keys.length >= 5) { msg(rf, 'Máximo 5 fotos por solicitud.'); break; }
-        const im = document.createElement('img'); im.className = 'uploading'; im.src = URL.createObjectURL(file); list.append(im);
-        try {
-          const d = await api('/api/uploads', { body: file, type: file.type || 'image/jpeg' });
-          keys.push(d.key); im.classList.remove('uploading');
-        } catch (err) { im.remove(); msg(rf, err.message); }
-      }
-      e.target.value = '';
-    });
-
-    rf.addEventListener('submit', async (e) => {
-      e.preventDefault(); if (!rf.reportValidity()) return;
-      busy(rf, true);
-      try {
-        await api('/api/requests', { json: { ...formData(rf), images: keys } });
-        rf.reset(); keys.length = 0; list.innerHTML = '';
-        if (u.phone) rf.phone.value = u.phone;
-        msg(rf, '¡Solicitud enviada! Te responderemos pronto.', true);
-        setTimeout(() => select('solicitudes', true), 900);
-      } catch (err) { msg(rf, err.message); }
-      busy(rf, false);
-    });
 
     $('[data-requests]').addEventListener('click', async (e) => {
       const b = e.target.closest('[data-cancel]');
@@ -274,19 +246,23 @@
         <label class="field"><span>Presupuesto</span><input name="price" value="${esc(r.price || '')}" placeholder="Ej.: 120 € (señal 30 €)"></label>
         <label class="field"><span>Mensaje para el cliente</span><textarea name="studio_note" rows="3">${esc(r.studio_note || '')}</textarea></label>
         <button class="btn btn-gold btn-sm" type="submit">Guardar</button><p class="form-msg" role="status"></p>
+        ${r.phone ? `<div class="quick"><a class="btn btn-line btn-sm" target="_blank" rel="noopener" data-wa-reply href="#">Enviar esta respuesta por WhatsApp</a></div>` : ''}
       </form></details>`;
   }
 
   function initAdmin() {
     let current = '';
+    let cache = [];
     const box = $('[data-admin-requests]');
     async function load() {
       try {
         const { requests, counts } = await api('/api/admin/requests' + (current ? '?status=' + current : ''));
+        cache = requests;
         const total = Object.values(counts).reduce((a, b) => a + b, 0);
         $('[data-status-filter]').innerHTML = `<button class="chip ${current ? '' : 'on'}" data-status="">Todas (${total})</button>` +
           Object.entries(STATUS).map(([k, v]) => `<button class="chip ${current === k ? 'on' : ''}" data-status="${k}">${v} (${counts[k] || 0})</button>`).join('');
         box.innerHTML = requests.length ? requests.map((r) => reqCard(r, true)).join('') : '<div class="empty"><p class="muted">No hay solicitudes en este estado.</p></div>';
+        const sv = $('[data-admin-search]'); if (sv?.value) sv.dispatchEvent(new Event('input'));
       } catch (err) { box.innerHTML = `<p class="form-msg err">${esc(err.message)}</p>`; }
     }
     async function loadUsers() {
@@ -295,6 +271,18 @@
     }
     tabs($('.dash-tabs'), (t) => (t === 'a-clientes' ? loadUsers() : load()));
     $('[data-status-filter]').addEventListener('click', (e) => { const b = e.target.closest('[data-status]'); if (b) { current = b.dataset.status; load(); } });
+    box.addEventListener('click', (e) => {
+      const w = e.target.closest('[data-wa-reply]'); if (!w) return;
+      const card = w.closest('.req'); const r = cache.find((x) => x.id === +card.dataset.id); const f = w.closest('form');
+      const parts = [`Hola ${r.name.split(' ')[0]}, te escribimos de INKLAB sobre tu solicitud de ${r.service.toLowerCase()}.`];
+      if (f.appointment.value) parts.push(`Cita: ${f.appointment.value}.`);
+      if (f.price.value) parts.push(`Presupuesto: ${f.price.value}.`);
+      if (f.studio_note.value) parts.push(f.studio_note.value);
+      const tel = r.phone.replace(/\D/g, '').replace(/^(?=[67]\d{8}$)/, '34');
+      w.href = `https://wa.me/${tel}?text=${encodeURIComponent(parts.join('\n'))}`;
+    });
+    const search = $('[data-admin-search]');
+    search?.addEventListener('input', () => { const q = search.value.trim().toLowerCase(); $$('.req', box).forEach((c) => (c.hidden = q && !c.dataset.search.includes(q))); });
     box.addEventListener('submit', async (e) => {
       const f = e.target.closest('[data-admin-edit]'); if (!f) return;
       e.preventDefault(); busy(f, true);
@@ -302,5 +290,138 @@
       catch (err) { msg(f, err.message); busy(f, false); }
     });
     load();
+  }
+  // ---------- Galería filtrable ----------
+  const gal = $('[data-gallery]');
+  if (gal) {
+    const PAGE = 36;
+    const items = $$('.g-item', gal);
+    const params = new URLSearchParams(location.search);
+    let fArtist = params.get('artista') || '', fTag = params.get('estilo') || '', shown = PAGE;
+    const more = $('[data-gallery-more]'), count = $('[data-gallery-count]'), empty = $('[data-gallery-empty]');
+    function apply(reset) {
+      if (reset) shown = PAGE;
+      let n = 0, visible = 0;
+      for (const it of items) {
+        const ok = (!fArtist || it.dataset.artist === fArtist) && (!fTag || it.dataset.tags.split(' ').includes(fTag));
+        if (ok) n++;
+        const show = ok && n <= shown;
+        it.classList.toggle('is-hidden', !show);
+        if (show) visible++;
+      }
+      count.textContent = `${n} trabajo${n === 1 ? '' : 's'}`;
+      more.hidden = n <= shown;
+      empty.hidden = n > 0;
+      $$('[data-f-artist]').forEach((b) => b.classList.toggle('on', b.dataset.fArtist === fArtist));
+      $$('[data-f-tag]').forEach((b) => b.classList.toggle('on', b.dataset.fTag === fTag));
+      const q = new URLSearchParams(); if (fArtist) q.set('artista', fArtist); if (fTag) q.set('estilo', fTag);
+      history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
+    }
+    $('[data-gallery-filters]').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if ('fArtist' in b.dataset) fArtist = b.dataset.fArtist;
+      if ('fTag' in b.dataset) fTag = b.dataset.fTag;
+      apply(true);
+    });
+    more.addEventListener('click', () => { shown += PAGE; apply(); });
+    apply(true);
+  }
+
+  // ---------- Asistente de cita ----------
+  const wiz = $('[data-wizard]');
+  if (wiz) {
+    const params = new URLSearchParams(location.search);
+    const panels = $$('.wiz-panel', wiz), steps = $$('[data-wiz-steps] li');
+    const back = $('[data-wiz-back]', wiz), next = $('[data-wiz-next]', wiz), submit = $('[data-wiz-submit]', wiz);
+    const files = [];
+    const WITH_ARTIST = ['Tatuaje', 'Cover up'];
+    let step = 1;
+    const service = () => wiz.service.value;
+    const flow = () => (WITH_ARTIST.includes(service()) ? [1, 2, 3, 4] : [1, 3, 4]);
+
+    if (params.get('servicio')) { const r = $(`input[name=service][value="${CSS.escape(params.get('servicio'))}"]`, wiz); if (r) r.checked = true; }
+    if (params.get('artista')) {
+      const r = $(`input[name=artist][value="${CSS.escape(params.get('artista'))}"]`, wiz);
+      if (r) { r.checked = true; if (!service()) $('input[name=service][value="Tatuaje"]', wiz).checked = true; }
+    }
+
+    function go(n) {
+      step = n;
+      panels.forEach((p) => (p.hidden = +p.dataset.step !== n));
+      const f = flow(), idx = f.indexOf(n);
+      steps.forEach((li, i) => { li.classList.toggle('on', i + 1 === n); li.classList.toggle('done', f.includes(i + 1) && f.indexOf(i + 1) < idx); li.style.opacity = f.includes(i + 1) ? '' : '.35'; });
+      back.hidden = idx === 0; next.hidden = n === 4; submit.hidden = n !== 4;
+      msg(wiz, '');
+      if (n === 4) summary();
+      window.scrollTo({ top: wiz.getBoundingClientRect().top + scrollY - 120, behavior: 'smooth' });
+    }
+    function valid(n) {
+      if (n === 1 && !service()) { msg(wiz, 'Elige un servicio para continuar.'); return false; }
+      if (n === 3 && wiz.idea.value.trim().length < 5) { msg(wiz, 'Cuéntanos un poco tu idea.'); wiz.idea.focus(); return false; }
+      return true;
+    }
+    next.addEventListener('click', () => { if (!valid(step)) return; const f = flow(); go(f[f.indexOf(step) + 1]); });
+    back.addEventListener('click', () => { const f = flow(); go(f[f.indexOf(step) - 1]); });
+    wiz.addEventListener('change', (e) => { if (e.target.name === 'service' && step === 1) setTimeout(() => next.click(), 150); if (e.target.name === 'artist' && step === 2) setTimeout(() => next.click(), 150); });
+
+    const thumbs = $('[data-wiz-thumbs]');
+    $('[data-wiz-files]').addEventListener('change', (e) => {
+      for (const f of [...e.target.files]) {
+        if (files.length >= 5) { msg(wiz, 'Máximo 5 fotos.'); break; }
+        if (f.size > 6 * 1024 * 1024) { msg(wiz, `«${f.name}» pesa más de 6 MB.`); continue; }
+        files.push(f);
+        const im = document.createElement('img'); im.src = URL.createObjectURL(f); im.alt = ''; im.title = 'Quitar'; im.style.cursor = 'pointer';
+        im.addEventListener('click', () => { files.splice(files.indexOf(f), 1); im.remove(); photosNote(); });
+        thumbs.append(im);
+      }
+      e.target.value = ''; photosNote();
+    });
+    const createBox = $('[data-create-account]'), pwBox = $('[data-password]');
+    function photosNote() {
+      $('[data-photos-note]').hidden = !files.length;
+      if (files.length && !me) { createBox.checked = true; pwBox.hidden = false; }
+    }
+    createBox.addEventListener('change', () => { pwBox.hidden = !createBox.checked; });
+
+    ready.then((u) => {
+      if (u) { $('[data-guest]').hidden = true; $('[data-member]').hidden = false; $('[data-member-name]').textContent = u.name; wiz.phone_member.value = u.phone || ''; $$('[data-guest] [required]').forEach((x) => (x.required = false)); }
+    });
+    function summary() {
+      const d = formData(wiz);
+      $('[data-summary]').innerHTML = `<p><strong>${esc(d.service)}</strong>${d.artist ? ' con ' + esc(d.artist) : ''}${d.zone ? ' · ' + esc(d.zone) : ''}${d.size ? ' · ' + esc(d.size) : ''}</p><p>${esc(d.idea.slice(0, 160))}${d.idea.length > 160 ? '…' : ''}</p>${files.length ? `<p>${files.length} foto${files.length > 1 ? 's' : ''} de referencia</p>` : ''}`;
+    }
+
+    wiz.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (step !== 4) { next.click(); return; }
+      const d = formData(wiz);
+      if (!me) {
+        if (!d.name?.trim()) { msg(wiz, 'Escribe tu nombre.'); return; }
+        if (!d.phone?.trim() && !d.email?.trim()) { msg(wiz, 'Déjanos un teléfono o un email para responderte.'); return; }
+        if (createBox.checked && !d.email?.trim()) { msg(wiz, 'Para crear tu cuenta necesitamos tu email.'); return; }
+        if (createBox.checked && (d.password || '').length < 8) { msg(wiz, 'La contraseña debe tener al menos 8 caracteres.'); return; }
+        if (!d.privacy) { msg(wiz, 'Acepta la política de privacidad para enviar.'); return; }
+      }
+      busy(wiz, true); msg(wiz, 'Enviando…', true);
+      const payload = { service: d.service, artist: d.artist, zone: d.zone, size: d.size, idea: d.idea, availability: d.availability, website: d.website };
+      try {
+        let account = !!me;
+        if (!me && createBox.checked) {
+          await api('/api/auth/register', { json: { name: d.name, email: d.email, phone: d.phone, password: d.password, privacy: true } });
+          account = true;
+        }
+        if (account) {
+          const keys = [];
+          for (const f of files) { const r = await api('/api/uploads', { body: f, type: f.type || 'image/jpeg' }); keys.push(r.key); }
+          await api('/api/requests', { json: { ...payload, phone: me ? d.phone_member : d.phone, images: keys } });
+        } else {
+          await api('/api/contact', { json: { ...payload, name: d.name, phone: d.phone, email: d.email, privacy: true } });
+        }
+        wiz.hidden = true; $('[data-wiz-steps]').hidden = true;
+        const done = $('[data-wiz-done]'); done.hidden = false; $('[data-done-account]').hidden = !account;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (err) { msg(wiz, err.status === 409 ? 'Ya existe una cuenta con ese email. Inicia sesión (enlace de arriba) o desmarca «Crear mi cuenta».' : err.message); busy(wiz, false); }
+    });
+    go(service() ? (params.get('artista') || !WITH_ARTIST.includes(service()) ? 3 : 2) : 1);
   }
 })();

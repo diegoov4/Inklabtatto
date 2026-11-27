@@ -1,0 +1,34 @@
+name = "inklab-dev"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+account_id = "2324b632f7e2be90b29ac0ad9a77dbf6"
+workers_dev = true
+
+
+# Base de datos (SQLite dentro de un Durable Object)
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "Store"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Store"]
+
+# Archivos de la web (HTML, CSS, imágenes, vídeos). Se suben con scripts/upload-site.sh
+[[r2_buckets]]
+binding = "SITE"
+bucket_name = "inklab-site"
+
+# Fotos de referencia que suben los clientes
+[[r2_buckets]]
+binding = "UPLOADS"
+bucket_name = "inklab-uploads"
+
+[observability]
+enabled = true
+
+# Solo desarrollo local: sirve public/ directamente
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true

@@ -186,6 +186,12 @@ async function api(request, env, url) {
   if (path === '/api/auth/logout' && m === 'POST') return logout(request, env);
   if (path === '/api/auth/me' && m === 'GET') {
     const u = await currentUser(request, env);
+    if (u) {
+      const row = u.role === 'admin'
+        ? await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE status='nueva'").first()
+        : await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE user_id=? AND studio_updated_at IS NOT NULL AND studio_updated_at > COALESCE(client_seen_at, '')").bind(u.id).first();
+      u.notices = row ? row.n : 0;
+    }
     return json({ user: u });
   }
   if (path === '/api/auth/password' && m === 'POST') return changePassword(request, env);
@@ -196,7 +202,10 @@ async function api(request, env, url) {
   if (path === '/api/requests' && m === 'POST') return createRequest(request, env, true);
   if (path === '/api/requests' && m === 'GET') {
     const u = await requireUser(request, env);
-    const { results } = await env.DB.prepare('SELECT * FROM requests WHERE user_id = ? ORDER BY id DESC').bind(u.id).all();
+    const { results } = await env.DB.prepare(
+      "SELECT *, (studio_updated_at IS NOT NULL AND studio_updated_at > COALESCE(client_seen_at, '')) AS unread FROM requests WHERE user_id = ? ORDER BY id DESC"
+    ).bind(u.id).all();
+    await env.DB.prepare("UPDATE requests SET client_seen_at=datetime('now') WHERE user_id=?").bind(u.id).run();
     return json({ requests: results.map(parseReq) });
   }
   let mm = path.match(/^\/api\/requests\/(\d+)\/cancel$/);
@@ -246,7 +255,7 @@ async function api(request, env, url) {
     const b = await body(request);
     if (b.status && !STATUSES.includes(b.status)) throw new HttpError(400, 'Estado no válido.');
     await env.DB.prepare(
-      `UPDATE requests SET status=COALESCE(?, status), studio_note=?, price=?, appointment=?, updated_at=datetime('now') WHERE id=?`
+      `UPDATE requests SET status=COALESCE(?, status), studio_note=?, price=?, appointment=?, updated_at=datetime('now'), studio_updated_at=datetime('now') WHERE id=?`
     ).bind(b.status || null, str(b.studio_note, 2000) || null, str(b.price, 60) || null, str(b.appointment, 60) || null, +mm[1]).run();
     return json({ ok: true });
   }
@@ -284,7 +293,8 @@ async function api(request, env, url) {
 function parseReq(r) {
   let images = [];
   try { images = JSON.parse(r.images || '[]'); } catch {}
-  return { ...r, images: images.map((k) => '/api/uploads/' + k) };
+  const { client_seen_at, studio_updated_at, ...rest } = r;
+  return { ...rest, unread: !!r.unread, images: images.map((k) => '/api/uploads/' + k) };
 }
 
 async function register(request, env) {

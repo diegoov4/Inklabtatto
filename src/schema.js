@@ -38,7 +38,9 @@ CREATE TABLE IF NOT EXISTS requests (
   price         TEXT,
   appointment   TEXT,                              -- fecha/hora de la cita confirmada
   created_at    TEXT NOT NULL DEFAULT (datetime('now')),
-  updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+  updated_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  studio_updated_at TEXT,                          -- última respuesta del estudio
+  client_seen_at TEXT                              -- última vez que el cliente vio sus solicitudes
 );
 CREATE INDEX IF NOT EXISTS idx_requests_user ON requests(user_id);
 CREATE INDEX IF NOT EXISTS idx_requests_status ON requests(status);
@@ -51,3 +53,9 @@ CREATE TABLE IF NOT EXISTS favorites (
   PRIMARY KEY (user_id, image)
 );
 `;
+
+// Migraciones para bases de datos ya creadas (se ignoran si la columna ya existe)
+export const MIGRATIONS = [
+  'ALTER TABLE requests ADD COLUMN studio_updated_at TEXT',
+  'ALTER TABLE requests ADD COLUMN client_seen_at TEXT',
+];

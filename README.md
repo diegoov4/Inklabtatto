@@ -7,13 +7,18 @@ Nueva web de INKLAB (estudio de tatuaje y piercing en Plaza Aluche, Madrid), mig
 ## Qué incluye
 
 - **Las mismas páginas y URLs que la web original**: portada, tatuajes y sus 8 estilos, piercing y sus 8 zonas, joyería, gemas, láser, micropigmentación, equipo y contacto. Las URLs antiguas (`/contactanos`, `/gemas-dentales`, `/todos-los-tatuajes-v2`) redirigen a las nuevas para no perder posicionamiento.
+- **Asistente de cita** (`/cita/`) en 4 pasos: servicio → artista (solo tatuaje y cover up) → idea con fotos → datos. No obliga a registrarse; si el cliente crea la cuenta en el último paso, puede adjuntar fotos y seguir su solicitud.
+- **Galería filtrable** (`/galeria/`) con más de 350 trabajos, por artista y por estilo. Los filtros se pueden enlazar, p. ej. `/galeria/?artista=miguel` o `/galeria/?estilo=old-school`.
+- **Página propia para cada artista** (`/equipo/patri/`, `/equipo/angel/`, `/equipo/miguel/`, `/equipo/victor/`) con portfolio completo, reseñas que le mencionan y botón de cita con ese artista.
+- **Guía de preparación y cuidados** (`/cuidados/`): antes de la cita, cuidados del tatuaje y del piercing, y señales de alarma.
+- **Avisos**: el cliente ve un contador cuando el estudio responde a su solicitud, y el estudio ve en la cabecera cuántas solicitudes nuevas hay.
 - **Área de clientes** (`/entrar/`, `/cuenta/`):
   - registro e inicio de sesión;
   - solicitudes de cita con hasta 5 fotos de referencia, y seguimiento del estado (recibida → en valoración → presupuesto → cita confirmada → completada);
   - mensajes, presupuesto y fecha de la cita que envía el estudio;
   - «Mis diseños»: favoritos (♥) guardados desde cualquier galería;
   - edición del perfil y cambio de contraseña.
-- **Panel del estudio** (`/admin/`): todas las solicitudes con filtros por estado, respuesta al cliente, cambio de estado, presupuesto y cita, enlaces directos a WhatsApp, y listado de clientes.
+- **Panel del estudio** (`/admin/`): todas las solicitudes con buscador y filtros por estado, botón para enviar la respuesta ya redactada por WhatsApp, respuesta al cliente, cambio de estado, presupuesto y cita, enlaces directos a WhatsApp, y listado de clientes.
 - Formulario de contacto público (sin cuenta), galerías con visor a pantalla completa, botón flotante de WhatsApp, mapa que solo se carga al pulsar, SEO (metadatos, datos estructurados de negocio local, `sitemap.xml`) y diseño adaptado al móvil.
 - Imágenes optimizadas a WebP: los 237 MB originales pasan a unos 25 MB.
 
@@ -35,7 +40,8 @@ Las fotos originales a resolución completa están guardadas como copia de segur
 ## Cambiar contenidos
 
 1. Edita textos o datos en `build/content.mjs` o `build/pages.json`. Para añadir fotos, ponlas en `public/img/full` y `public/img/thumb` en formato WebP.
-2. `npm run deploy` (genera las páginas, sube los archivos cambiados y publica el Worker).
+2. `npm run dev` para probar en local (usa `wrangler.dev.toml`, que sirve `public/` directamente).
+3. `npm run deploy` (genera las páginas, sube los archivos cambiados y publica el Worker).
 
 ## Cloudflare
 
@@ -47,5 +53,6 @@ Las fotos originales a resolución completa están guardadas como copia de segur
 ## Pendiente
 
 - Completar los datos del titular (nombre o razón social y NIF) en las páginas legales (`legales()` en `build/build.mjs`).
+- Política de señal y cancelación: añadirla a la guía de cuidados y al asistente de cita cuando el estudio la defina.
 - Recuperación de contraseña por email: necesita un servicio de envío de correo.
 - Las galerías de micropigmentación, cover up y varios estilos se cargan desde Google Drive, igual que en la web original. Esos archivos deben seguir siendo públicos en Drive.

@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build/build.mjs",
-    "dev": "node build/build.mjs && wrangler dev",
+    "dev": "node build/build.mjs && wrangler dev -c wrangler.dev.toml",
     "deploy": "node build/build.mjs && bash scripts/upload-site.sh && wrangler deploy",
     "tail": "wrangler tail"
   },
