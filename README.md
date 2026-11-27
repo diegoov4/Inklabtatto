@@ -1,0 +1,51 @@
+# INKLAB Tattoo & Piercing · web
+
+Nueva web de INKLAB (estudio de tatuaje y piercing en Plaza Aluche, Madrid), migrada desde el WordPress de inklabmadrid.com y mejorada.
+
+**Maqueta publicada:** https://inklab.diego-ov4.workers.dev
+
+## Qué incluye
+
+- **Las mismas páginas y URLs que la web original**: portada, tatuajes y sus 8 estilos, piercing y sus 8 zonas, joyería, gemas, láser, micropigmentación, equipo y contacto. Las URLs antiguas (`/contactanos`, `/gemas-dentales`, `/todos-los-tatuajes-v2`) redirigen a las nuevas para no perder posicionamiento.
+- **Área de clientes** (`/entrar/`, `/cuenta/`):
+  - registro e inicio de sesión;
+  - solicitudes de cita con hasta 5 fotos de referencia, y seguimiento del estado (recibida → en valoración → presupuesto → cita confirmada → completada);
+  - mensajes, presupuesto y fecha de la cita que envía el estudio;
+  - «Mis diseños»: favoritos (♥) guardados desde cualquier galería;
+  - edición del perfil y cambio de contraseña.
+- **Panel del estudio** (`/admin/`): todas las solicitudes con filtros por estado, respuesta al cliente, cambio de estado, presupuesto y cita, enlaces directos a WhatsApp, y listado de clientes.
+- Formulario de contacto público (sin cuenta), galerías con visor a pantalla completa, botón flotante de WhatsApp, mapa que solo se carga al pulsar, SEO (metadatos, datos estructurados de negocio local, `sitemap.xml`) y diseño adaptado al móvil.
+- Imágenes optimizadas a WebP: los 237 MB originales pasan a unos 25 MB.
+
+## Estructura
+
+| Ruta | Contenido |
+|---|---|
+| `build/content.mjs` | Datos del estudio: teléfono, artistas, servicios, reseñas y fotos de cada sección |
+| `build/pages.json` | Textos de cada página de servicio, extraídos de la web original |
+| `build/build.mjs` | Generador: crea todas las páginas HTML de `public/` |
+| `public/` | Web generada: HTML, `assets/` (CSS y JS), `img/` (WebP), `video/` |
+| `src/worker.js` | Servidor (Cloudflare Worker): API de usuarios, solicitudes, favoritos, panel y entrega de la web |
+| `src/db.js`, `src/schema.js` | Base de datos SQLite dentro de un Durable Object |
+| `scripts/upload-site.sh` | Sube `public/` al bucket R2 `inklab-site` (solo los archivos cambiados) |
+| `original/` | Copia de la web antigua: HTML completo (`.tar.gz`), textos e ids de las galerías de Google Drive |
+
+Las fotos originales a resolución completa están guardadas como copia de seguridad privada en el bucket R2 `inklab-uploads`, carpeta `backup-web-original/`.
+
+## Cambiar contenidos
+
+1. Edita textos o datos en `build/content.mjs` o `build/pages.json`. Para añadir fotos, ponlas en `public/img/full` y `public/img/thumb` en formato WebP.
+2. `npm run deploy` (genera las páginas, sube los archivos cambiados y publica el Worker).
+
+## Cloudflare
+
+- Worker: `inklab` (cuenta `2324b632f7e2be90b29ac0ad9a77dbf6`).
+- R2: `inklab-site` (web) e `inklab-uploads` (fotos de clientes y copia de seguridad).
+- Secreto `SETUP_KEY` (`wrangler secret put SETUP_KEY`): solo sirve para crear o ascender cuentas de administrador mediante `POST /api/admin/bootstrap` con la cabecera `x-setup-key`.
+- **Dominio definitivo:** en Cloudflare → Workers → `inklab` → Domains & Routes → Add custom domain. Luego cambia `SITE.url` en `build/content.mjs` y vuelve a desplegar.
+
+## Pendiente
+
+- Completar los datos del titular (nombre o razón social y NIF) en las páginas legales (`legales()` en `build/build.mjs`).
+- Recuperación de contraseña por email: necesita un servicio de envío de correo.
+- Las galerías de micropigmentación, cover up y varios estilos se cargan desde Google Drive, igual que en la web original. Esos archivos deben seguir siendo públicos en Drive.
