@@ -4,7 +4,19 @@ Nueva web de INKLAB (estudio de tatuaje y piercing en Plaza Aluche, Madrid), mig
 
 **Versión de demostración:** https://inklabtatoo.diemo.dev (también en https://inklab.diego-ov4.workers.dev). Está oculta a Google (`demo: true`).
 
-## Qué incluye
+## Modo actual: calco exacto de inklabmadrid.com
+
+A petición del cliente, la web pública es un **calco exacto** de inklabmadrid.com: el mismo HTML, CSS, JavaScript (Divi), fuentes, imágenes y vídeos, servido desde Cloudflare sin depender del WordPress.
+
+- `calco-site/`: copia lista para servir. Se genera con
+  `python3 scripts/build-calco.py <mirror_wget> <fotos_drive> calco-site` y se sube con
+  `bash scripts/upload-site.sh calco-site inklab-calco`. Las imágenes y vídeos (`wp-content/uploads`, `drive/`) solo están en R2 por su tamaño.
+- El Worker sirve primero el calco (R2 `inklab-calco`). Si una ruta no existe en él, busca en la web propia (R2 `inklab-site`). Por eso siguen accesibles, sin enlaces visibles, `/entrar/`, `/cuenta/`, `/admin/` y las páginas extra (`/galeria/`, `/cita/`, `/cuidados/`, `/equipo/<artista>/`).
+- El formulario de contacto de Divi se guarda como solicitud en D1 y aparece en `/admin/`.
+- Las fotos que la web cargaba desde Google Drive se sirven desde R2 (`/drive/<id>`). Las reseñas (Trustindex) se cargan desde su servidor original.
+- `DEMO = "1"` en `wrangler.toml` oculta la web a los buscadores.
+
+## Web propia (versión rediseñada, sin publicar como portada)
 
 - **Las mismas páginas y URLs que la web original**: portada, tatuajes y sus 8 estilos, piercing y sus 8 zonas, joyería, gemas, láser, micropigmentación, equipo y contacto. Las URLs antiguas (`/contactanos`, `/gemas-dentales`, `/todos-los-tatuajes-v2`) redirigen a las nuevas para no perder posicionamiento.
 - **Asistente de cita** (`/cita/`) en 4 pasos: servicio → artista (solo tatuaje y cover up) → idea con fotos → datos. No obliga a registrarse; si el cliente crea la cuenta en el último paso, puede adjuntar fotos y seguir su solicitud.

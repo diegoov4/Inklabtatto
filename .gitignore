@@ -2,4 +2,7 @@ node_modules/
 .wrangler/
 .dev.vars
 *.log
-.upload-cache
+.upload-cache*
+# Calco: las imágenes, vídeos y fotos de Drive (≈400 MB) están en R2 (bucket inklab-calco), no en git
+calco-site/wp-content/uploads/
+calco-site/drive/

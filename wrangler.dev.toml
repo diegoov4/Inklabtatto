@@ -20,7 +20,12 @@ class_name = "Store"
 tag = "v1"
 new_sqlite_classes = ["Store"]
 
-# Archivos de la web (HTML, CSS, imágenes, vídeos). Se suben con scripts/upload-site.sh
+# Calco exacto de inklabmadrid.com (se sirve primero). Se sube con: scripts/upload-site.sh calco-site inklab-calco
+[[r2_buckets]]
+binding = "CALCO"
+bucket_name = "inklab-calco"
+
+# Web propia: área de clientes, panel del estudio y páginas extra. Se sube con scripts/upload-site.sh
 [[r2_buckets]]
 binding = "SITE"
 bucket_name = "inklab-site"
@@ -29,6 +34,10 @@ bucket_name = "inklab-site"
 [[r2_buckets]]
 binding = "UPLOADS"
 bucket_name = "inklab-uploads"
+
+# DEMO = "1" oculta la web a los buscadores (noindex). Ponlo a "0" al publicar en el dominio definitivo.
+[vars]
+DEMO = "1"
 
 [observability]
 enabled = true
