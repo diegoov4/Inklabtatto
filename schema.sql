@@ -50,3 +50,12 @@ CREATE TABLE IF NOT EXISTS favorites (
   created_at    TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (user_id, image)
 );
+-- Cambios de texto hechos con el editor (/editar). page = ruta ("/piercing/") o "*" para todas las páginas
+CREATE TABLE IF NOT EXISTS text_edits (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  page          TEXT NOT NULL,
+  original      TEXT NOT NULL,
+  text          TEXT NOT NULL,
+  updated_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (page, original)
+);

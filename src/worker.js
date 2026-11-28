@@ -1,6 +1,7 @@
 // INKLAB · Cloudflare Worker
 // Sirve la web estática (carpeta public/) y la API de usuarios, solicitudes y panel de administración.
 import { makeDB } from './db.js';
+import { LOGIN_PAGE, rewriteHtml, loadEdits, clearEditsCache, pageKey, norm } from './texts.js';
 export { Store } from './db.js';
 
 const SESSION_DAYS = 30;
@@ -30,6 +31,10 @@ export default {
         console.error(err);
         return json({ error: 'Error interno. Inténtalo de nuevo.' }, 500);
       }
+    }
+    // Acceso del administrador para editar textos
+    if (url.pathname === '/editar' || url.pathname === '/editar/') {
+      return new Response(LOGIN_PAGE, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
     }
     // Recursos de las reseñas (Trustindex) que en WordPress pasaban por el propio dominio
     const ti = url.searchParams.get('trustindex-asset');
@@ -67,7 +72,7 @@ async function serveSite(request, env, url) {
 
   const opts = {};
   if (request.headers.has('range')) opts.range = request.headers;
-  else opts.onlyIf = request.headers;
+  else if (hit && !hit.key.endsWith('.html')) opts.onlyIf = request.headers; // el HTML puede llevar textos editados
   let obj = hit ? await hit.b.get(hit.key, opts) : null;
   let status = 200;
   if (!obj) {
@@ -86,6 +91,8 @@ async function serveSite(request, env, url) {
   else if (url.searchParams.has('v')) headers.set('cache-control', 'public, max-age=31536000, immutable');
   else headers.set('cache-control', 'public, max-age=300');
   if (isHtml) {
+    headers.delete('etag');
+    if (status === 200) headers.set('cache-control', 'no-cache');
     headers.set('content-type', 'text/html; charset=utf-8');
     headers.set('referrer-policy', 'strict-origin-when-cross-origin');
     if (env.DEMO === '1') headers.set('x-robots-tag', 'noindex');
@@ -96,6 +103,15 @@ async function serveSite(request, env, url) {
     headers.set('content-range', `bytes ${offset}-${offset + length - 1}/${obj.size}`);
     headers.set('content-length', String(length));
     return new Response(request.method === 'HEAD' ? null : obj.body, { status: 206, headers });
+  }
+  if (isHtml && request.method === 'GET') {
+    const DB = env.D1 || makeDB(env);
+    const dbEnv = { ...env, DB };
+    const user = getCookie(request, 'sid') ? await currentUser(request, dbEnv).catch(() => null) : null;
+    const admin = !!user && user.role === 'admin';
+    if (admin) headers.set('cache-control', 'no-store');
+    const edits = await loadEdits(DB, admin).catch(() => []);
+    return rewriteHtml(new Response(obj.body, { status, headers }), { edits, page: pageKey(path), admin });
   }
   return new Response(request.method === 'HEAD' ? null : obj.body, { status, headers });
 }
@@ -330,6 +346,33 @@ async function api(request, env, url) {
       copied[t] = results.length;
     }
     return json({ ok: true, copied });
+  }
+  // Editor de textos
+  if (path === '/api/admin/texts' && m === 'GET') {
+    await requireAdmin(request, env);
+    const { results } = await env.DB.prepare('SELECT id, page, original, text, updated_at FROM text_edits ORDER BY updated_at DESC').all();
+    return json({ edits: results });
+  }
+  if (path === '/api/admin/texts' && m === 'POST') {
+    await requireAdmin(request, env);
+    const b = await body(request);
+    const original = norm(String(b.original || '')).slice(0, 5000);
+    const text = norm(String(b.text || '')).slice(0, 5000);
+    let page = b.all ? '*' : pageKey(String(b.page || '/'));
+    if (!original) throw new HttpError(400, 'Falta el texto original.');
+    if (!text) throw new HttpError(400, 'El texto no puede quedar vacío.');
+    if (text === original) await env.DB.prepare('DELETE FROM text_edits WHERE page=? AND original=?').bind(page, original).run();
+    else await env.DB.prepare(`INSERT INTO text_edits (page, original, text) VALUES (?,?,?)
+      ON CONFLICT(page, original) DO UPDATE SET text=excluded.text, updated_at=datetime('now')`).bind(page, original, text).run();
+    clearEditsCache();
+    return json({ ok: true });
+  }
+  mm = path.match(/^\/api\/admin\/texts\/(\d+)\/delete$/);
+  if (mm && m === 'POST') {
+    await requireAdmin(request, env);
+    await env.DB.prepare('DELETE FROM text_edits WHERE id=?').bind(+mm[1]).run();
+    clearEditsCache();
+    return json({ ok: true });
   }
   if (path === '/api/admin/users' && m === 'GET') {
     await requireAdmin(request, env);

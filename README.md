@@ -16,6 +16,14 @@ A petición del cliente, la web pública es un **calco exacto** de inklabmadrid.
 - Las fotos que la web cargaba desde Google Drive se sirven desde R2 (`/drive/<id>`). Las reseñas (Trustindex) se cargan desde su servidor original.
 - `DEMO = "1"` en `wrangler.toml` oculta la web a los buscadores.
 
+### Editor de textos (administrador)
+
+- Entrar en **`/editar`** con la cuenta de administrador. En cada página aparece abajo una barra: «Editar textos» → clic en un texto → cambiarlo → «Guardar».
+- «en todas las páginas» sirve para textos repetidos (menú, pie de página).
+- «Cambios» lista todo lo modificado y permite **deshacer** cada cambio.
+- Los cambios se guardan en D1 (tabla `text_edits`) y el Worker los aplica al servir el HTML (`src/texts.js`); los archivos del calco en R2 no se modifican. Los visitantes no descargan el editor (`public/assets/editor.js`).
+- Limitación: edita texto, no imágenes ni enlaces; si un texto aparece repetido en la misma página, el cambio se aplica a todas sus apariciones.
+
 ## Web propia (versión rediseñada, sin publicar como portada)
 
 - **Las mismas páginas y URLs que la web original**: portada, tatuajes y sus 8 estilos, piercing y sus 8 zonas, joyería, gemas, láser, micropigmentación, equipo y contacto. Las URLs antiguas (`/contactanos`, `/gemas-dentales`, `/todos-los-tatuajes-v2`) redirigen a las nuevas para no perder posicionamiento.
