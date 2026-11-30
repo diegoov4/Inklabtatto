@@ -21,18 +21,33 @@ export function pageKey(path) {
 let cache = { at: 0, rows: null };
 export async function loadEdits(db, fresh = false) {
   if (!fresh && cache.rows && Date.now() - cache.at < 20000) return cache.rows;
-  const { results } = await db.prepare('SELECT id, page, original, text FROM text_edits').all();
-  cache = { at: Date.now(), rows: results };
-  return results;
+  const [t, i] = await Promise.all([
+    db.prepare('SELECT page, original, text FROM text_edits').all(),
+    db.prepare('SELECT page, original, url FROM image_edits').all(),
+  ]);
+  cache = { at: Date.now(), rows: { texts: t.results, images: i.results } };
+  return cache.rows;
 }
 export const clearEditsCache = () => { cache = { at: 0, rows: null }; };
 
 // Aplica los cambios de texto a una respuesta HTML e inyecta el editor si es administrador
-export function rewriteHtml(response, { edits, page, admin }) {
+// Ruta de una imagen para identificarla: sin dominio, sin "?..." y sin el sufijo de tamaño de WordPress (-300x200, -scaled)
+export function imageKey(src, base = '/') {
+  let p = String(src || '').trim().split(/\s+/)[0];
+  if (!p || p.startsWith('data:')) return '';
+  try { p = new URL(p, 'https://x.invalid' + base).pathname; } catch { return ''; }
+  try { p = decodeURIComponent(p); } catch {}
+  return p.replace(/-\d+x\d+(?=\.[a-z0-9]+$)/i, '').replace(/-scaled(?=\.[a-z0-9]+$)/i, '');
+}
+
+export function rewriteHtml(response, { edits, page, path = '/', admin }) {
   const map = new Map();
-  for (const e of edits) if (e.page === '*') map.set(norm(e.original), e.text);
-  for (const e of edits) if (e.page === page) map.set(norm(e.original), e.text);
-  if (!map.size && !admin) return response;
+  for (const e of edits.texts) if (e.page === '*') map.set(norm(e.original), e.text);
+  for (const e of edits.texts) if (e.page === page) map.set(norm(e.original), e.text);
+  const imgs = new Map();
+  for (const e of edits.images) if (e.page === '*') imgs.set(e.original, e.url);
+  for (const e of edits.images) if (e.page === page) imgs.set(e.original, e.url);
+  if (!map.size && !imgs.size && !admin) return response;
   let skip = 0;
   let buf = '';
   const rw = new HTMLRewriter()
@@ -55,9 +70,22 @@ export function rewriteHtml(response, { edits, page, admin }) {
         }
       },
     });
+  if (imgs.size) {
+    rw.on('img', {
+      element(el) {
+        const key = imageKey(el.getAttribute('src'), path);
+        const url = key && imgs.get(key);
+        if (!url) return;
+        el.setAttribute('src', url);
+        el.removeAttribute('srcset');
+        el.removeAttribute('sizes');
+        el.setAttribute('data-ie-original', key);
+      },
+    });
+  }
   if (admin) {
     rw.on('body', {
-      element(el) { el.append('<script src="/assets/editor.js?v=1" defer></script>', { html: true }); },
+      element(el) { el.append('<script src="/assets/editor.js?v=4" defer></script>', { html: true }); },
     });
   }
   return rw.transform(response);
@@ -69,7 +97,7 @@ export const LOGIN_PAGE = `<!doctype html><html lang="es"><head><meta charset="u
 form{background:#fff;width:100%;max-width:360px;padding:28px;border-radius:8px;display:grid;gap:14px}h1{margin:0 0 4px;font-size:1.3rem}p{margin:0;color:#666;font-size:.9rem}
 label{display:grid;gap:4px;font-size:.85rem;font-weight:600}input{padding:12px;border:1px solid #ccc;border-radius:6px;font:inherit}input:focus{outline:2px solid #b89b5e;border-color:#b89b5e}
 button{padding:13px;border:0;border-radius:6px;background:#b89b5e;color:#000;font-weight:700;font-size:1rem;cursor:pointer}button:disabled{opacity:.6}.err{color:#b3261e;min-height:1.2em}</style></head>
-<body><form id="f"><h1>Acceso administrador</h1><p>Entra para editar los textos de la web.</p>
+<body><form id="f"><h1>Acceso administrador</h1><p>Acceso privado para editar la web.</p>
 <label>Email<input name="email" type="email" required autocomplete="username"></label>
 <label>Contraseña<input name="password" type="password" required autocomplete="current-password"></label>
 <button>Entrar</button><p class="err" id="e"></p></form>

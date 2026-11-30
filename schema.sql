@@ -59,3 +59,19 @@ CREATE TABLE IF NOT EXISTS text_edits (
   updated_at    TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (page, original)
 );
+-- Fotos cambiadas con el editor: original = ruta de la foto original, url = foto nueva en R2 (/media/...)
+CREATE TABLE IF NOT EXISTS image_edits (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  page          TEXT NOT NULL,
+  original      TEXT NOT NULL,
+  url           TEXT NOT NULL,
+  updated_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (page, original)
+);
+
+-- Intentos fallidos de acceso (para bloquear tras varios fallos)
+CREATE TABLE IF NOT EXISTS login_attempts (
+  ip            TEXT NOT NULL,
+  at            TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_login_attempts ON login_attempts(ip, at);

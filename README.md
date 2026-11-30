@@ -11,18 +11,26 @@ A petición del cliente, la web pública es un **calco exacto** de inklabmadrid.
 - `calco-site/`: copia lista para servir. Se genera con
   `python3 scripts/build-calco.py <mirror_wget> <fotos_drive> calco-site` y se sube con
   `bash scripts/upload-site.sh calco-site inklab-calco`. Las imágenes y vídeos (`wp-content/uploads`, `drive/`) solo están en R2 por su tamaño.
-- El Worker sirve primero el calco (R2 `inklab-calco`). Si una ruta no existe en él, busca en la web propia (R2 `inklab-site`). Por eso siguen accesibles, sin enlaces visibles, `/entrar/`, `/cuenta/`, `/admin/` y las páginas extra (`/galeria/`, `/cita/`, `/cuidados/`, `/equipo/<artista>/`).
+- El Worker solo sirve el calco (R2 `inklab-calco`). De la web propia (R2 `inklab-site`) solo se usa `assets/editor.js`. El área de clientes, el registro y las páginas rediseñadas están desactivados.
 - El formulario de contacto de Divi se guarda como solicitud en D1 y aparece en `/admin/`.
 - Las fotos que la web cargaba desde Google Drive se sirven desde R2 (`/drive/<id>`). Las reseñas (Trustindex) se cargan desde su servidor original.
 - `DEMO = "1"` en `wrangler.toml` oculta la web a los buscadores.
 
-### Editor de textos (administrador)
+### Acceso de la dueña (`/editar`)
 
-- Entrar en **`/editar`** con la cuenta de administrador. En cada página aparece abajo una barra: «Editar textos» → clic en un texto → cambiarlo → «Guardar».
-- «en todas las páginas» sirve para textos repetidos (menú, pie de página).
-- «Cambios» lista todo lo modificado y permite **deshacer** cada cambio.
-- Los cambios se guardan en D1 (tabla `text_edits`) y el Worker los aplica al servir el HTML (`src/texts.js`); los archivos del calco en R2 no se modifican. Los visitantes no descargan el editor (`public/assets/editor.js`).
-- Limitación: edita texto, no imágenes ni enlaces; si un texto aparece repetido en la misma página, el cambio se aplica a todas sus apariciones.
+Solo existe **una cuenta**, la de la dueña (administradora). No hay registro de usuarios ni área de clientes.
+
+- Entrar en **`/editar`**. Tras 5 intentos fallidos desde la misma conexión, el acceso se bloquea 15 minutos. Las sesiones duran 14 días.
+- En la web aparece abajo una barra:
+  - **Editar**: clic en un texto para cambiarlo, o en una foto para sustituirla (las fotos grandes se reducen a 2000 px antes de subirse).
+  - **Guardar**: guarda los textos cambiados.
+  - **en todas las páginas**: para textos o fotos que se repiten (menú, pie).
+  - **Mensajes**: mensajes del formulario de contacto, con aviso de nuevos, teléfono, WhatsApp, marcar como atendido y borrar.
+  - **Cambios**: todo lo modificado, con **Deshacer**.
+  - **Contraseña**: cambio de contraseña (mín. 10 caracteres).
+- Textos → D1 `text_edits`; fotos → R2 `inklab-uploads/media/` + D1 `image_edits`. El Worker los aplica al servir el HTML (`src/texts.js`); los archivos del calco no se modifican.
+- **Contraseña olvidada**: se restablece con `POST /api/admin/bootstrap` y la clave secreta `SETUP_KEY` (pedírselo al desarrollador).
+- Limitaciones: no cambia fondos puestos por CSS ni enlaces; si un texto se repite en la misma página, el cambio afecta a todas sus apariciones.
 
 ## Web propia (versión rediseñada, sin publicar como portada)
 
@@ -77,7 +85,5 @@ Cuando el estudio tenga los datos:
 - [ ] **Dominio definitivo.** Añadirlo en `wrangler.toml` (`routes`), cambiar `SITE.url` y poner `SITE.demo = false` en `build/content.mjs` (vuelve a permitir Google), y luego `npm run deploy`. Antes de apagar el WordPress, revisar las redirecciones de URLs antiguas.
 - [ ] **Datos legales.** Nombre o razón social y NIF del titular en `legales()` de `build/build.mjs`. Ahora salen con el cartel «En construcción».
 - [ ] **Señal y cancelaciones.** Importe de la señal y condiciones de cambio o cancelación. Sustituir el cartel de `/cuidados/` y añadirlas al asistente de cita.
-- [ ] **Recuperar contraseña por email.** Necesita un servicio de envío de correo (p. ej. Cloudflare Email Service o Resend). Ahora la pantalla de entrar remite a WhatsApp.
 - [ ] **Revisar la guía de cuidados** con los artistas (crema, días con film…).
-- [ ] **Quitar la franja «Versión de prueba»** (`test-banner` en `build/build.mjs`) y borrar el cliente de prueba `prueba@inklab.test` al publicar en el dominio definitivo.
 - [ ] **Eliminar el Durable Object antiguo** (`Store`): ya está todo en D1 y solo queda como copia de seguridad.

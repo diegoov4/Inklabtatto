@@ -1,15 +1,11 @@
 // INKLAB · Cloudflare Worker
 // Sirve la web estática (carpeta public/) y la API de usuarios, solicitudes y panel de administración.
 import { makeDB } from './db.js';
-import { LOGIN_PAGE, rewriteHtml, loadEdits, clearEditsCache, pageKey, norm } from './texts.js';
+import { LOGIN_PAGE, rewriteHtml, loadEdits, clearEditsCache, pageKey, norm, imageKey } from './texts.js';
 export { Store } from './db.js';
 
-const SESSION_DAYS = 30;
+const SESSION_DAYS = 14;
 const PBKDF2_ITERATIONS = 100000;
-const STATUSES = ['nueva', 'revision', 'presupuesto', 'confirmada', 'completada', 'cancelada'];
-const SERVICES = ['Tatuaje', 'Cover up', 'Piercing', 'Joyería', 'Gemas dentales', 'Láser', 'Micropigmentación', 'Otro'];
-const MAX_UPLOAD = 6 * 1024 * 1024;
-const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif' };
 
 const REDIRECTS = {
   // Enlace roto del menú de la web original ("Todos los tatuajes")
@@ -55,8 +51,19 @@ async function serveSite(request, env, url) {
   let path;
   try { path = decodeURIComponent(url.pathname); } catch { return new Response('Petición no válida', { status: 400 }); }
   if (path.includes('..')) return new Response('Petición no válida', { status: 400 });
-  // Calco de la web original primero; después la web propia (área de clientes, panel, etc.)
-  const buckets = [env.CALCO, env.SITE].filter(Boolean);
+  // Script del editor (solo lo carga la dueña) y fotos subidas desde el editor
+  if (path === '/assets/editor.js' && env.SITE) {
+    const o = await env.SITE.get('assets/editor.js');
+    if (o) return new Response(o.body, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' } });
+  }
+  if (path.startsWith('/media/') && /^\/media\/[\w.-]+$/.test(path)) {
+    const o = await env.UPLOADS.get(path.slice(1));
+    if (!o) return new Response('No encontrado', { status: 404 });
+    const h = new Headers(); o.writeHttpMetadata(h); h.set('cache-control', 'public, max-age=31536000, immutable'); h.set('x-content-type-options', 'nosniff');
+    return new Response(o.body, { headers: h });
+  }
+  // La web es el calco exacto de inklabmadrid.com
+  const buckets = [env.CALCO].filter(Boolean);
   const find = async (key) => { for (const b of buckets) if (await b.head(key)) return { b, key }; return null; };
 
   if (path === '/robots.txt' && env.DEMO === '1') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
@@ -110,8 +117,8 @@ async function serveSite(request, env, url) {
     const user = getCookie(request, 'sid') ? await currentUser(request, dbEnv).catch(() => null) : null;
     const admin = !!user && user.role === 'admin';
     if (admin) headers.set('cache-control', 'no-store');
-    const edits = await loadEdits(DB, admin).catch(() => []);
-    return rewriteHtml(new Response(obj.body, { status, headers }), { edits, page: pageKey(path), admin });
+    const edits = await loadEdits(DB, admin).catch(() => ({ texts: [], images: [] }));
+    return rewriteHtml(new Response(obj.body, { status, headers }), { edits, page: pageKey(path), path, admin });
   }
   return new Response(request.method === 'HEAD' ? null : obj.body, { status, headers });
 }
@@ -226,128 +233,44 @@ async function requireAdmin(request, env) {
 }
 
 // ---------- API ----------
+// Solo la dueña (cuenta de administrador) inicia sesión. No hay registro de usuarios.
+
+const MAX_FAILS = 5;          // intentos fallidos permitidos…
+const FAIL_WINDOW_MIN = 15;   // …en este número de minutos (por IP)
+const MAX_IMAGE = 10 * 1024 * 1024;
+const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
 
 async function api(request, env, url) {
   const path = url.pathname.replace(/\/+$/, '');
   const m = request.method;
+  let mm;
 
-  // Auth
-  if (path === '/api/auth/register' && m === 'POST') return register(request, env);
+  // Sesión
   if (path === '/api/auth/login' && m === 'POST') return login(request, env);
   if (path === '/api/auth/logout' && m === 'POST') return logout(request, env);
   if (path === '/api/auth/me' && m === 'GET') {
     const u = await currentUser(request, env);
-    if (u) {
-      const row = u.role === 'admin'
-        ? await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE status='nueva'").first()
-        : await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE user_id=? AND studio_updated_at IS NOT NULL AND studio_updated_at > COALESCE(client_seen_at, '')").bind(u.id).first();
-      u.notices = row ? row.n : 0;
-    }
+    if (u) u.notices = (await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE status='nueva'").first())?.n || 0;
     return json({ user: u });
   }
   if (path === '/api/auth/password' && m === 'POST') return changePassword(request, env);
-  if (path === '/api/auth/profile' && m === 'POST') return updateProfile(request, env);
 
-  // Solicitudes
-  if (path === '/api/contact' && m === 'POST') return createRequest(request, env, false);
-  if (path === '/api/requests' && m === 'POST') return createRequest(request, env, true);
-  if (path === '/api/requests' && m === 'GET') {
-    const u = await requireUser(request, env);
-    const { results } = await env.DB.prepare(
-      "SELECT *, (studio_updated_at IS NOT NULL AND studio_updated_at > COALESCE(client_seen_at, '')) AS unread FROM requests WHERE user_id = ? ORDER BY id DESC"
-    ).bind(u.id).all();
-    await env.DB.prepare("UPDATE requests SET client_seen_at=datetime('now') WHERE user_id=?").bind(u.id).run();
-    return json({ requests: results.map(parseReq) });
-  }
-  let mm = path.match(/^\/api\/requests\/(\d+)\/cancel$/);
-  if (mm && m === 'POST') {
-    const u = await requireUser(request, env);
-    const r = await env.DB.prepare("UPDATE requests SET status='cancelada', updated_at=datetime('now') WHERE id=? AND user_id=? AND status IN ('nueva','revision','presupuesto')")
-      .bind(+mm[1], u.id).run();
-    if (!r.meta.changes) throw new HttpError(400, 'Esta solicitud ya no se puede cancelar.');
-    return json({ ok: true });
-  }
-
-  // Subida de imágenes de referencia
-  if (path === '/api/uploads' && m === 'POST') return upload(request, env);
-  mm = path.match(/^\/api\/uploads\/([a-z0-9\-/.]+)$/);
-  if (mm && m === 'GET') return getUpload(request, env, mm[1]);
-
-  // Favoritos
-  if (path === '/api/favorites' && m === 'GET') {
-    const u = await requireUser(request, env);
-    const { results } = await env.DB.prepare('SELECT image, page, created_at FROM favorites WHERE user_id=? ORDER BY created_at DESC').bind(u.id).all();
-    return json({ favorites: results });
-  }
-  if (path === '/api/favorites' && m === 'POST') {
-    const u = await requireUser(request, env);
-    const b = await body(request);
-    const image = str(b.image, 300);
-    if (!image.startsWith('/img/') && !image.startsWith('https://lh3.googleusercontent.com/')) throw new HttpError(400, 'Imagen no válida.');
-    if (b.remove) await env.DB.prepare('DELETE FROM favorites WHERE user_id=? AND image=?').bind(u.id, image).run();
-    else await env.DB.prepare('INSERT OR IGNORE INTO favorites (user_id, image, page) VALUES (?,?,?)').bind(u.id, image, str(b.page, 120)).run();
-    return json({ ok: true });
-  }
-
-  // Administración
+  // Mensajes del formulario de contacto
   if (path === '/api/admin/requests' && m === 'GET') {
     await requireAdmin(request, env);
-    const status = url.searchParams.get('status');
-    const q = status && STATUSES.includes(status)
-      ? env.DB.prepare('SELECT * FROM requests WHERE status=? ORDER BY id DESC LIMIT 500').bind(status)
-      : env.DB.prepare('SELECT * FROM requests ORDER BY id DESC LIMIT 500');
-    const { results } = await q.all();
-    const counts = await env.DB.prepare('SELECT status, COUNT(*) n FROM requests GROUP BY status').all();
-    return json({ requests: results.map(parseReq), counts: Object.fromEntries(counts.results.map((r) => [r.status, r.n])) });
+    const { results } = await env.DB.prepare('SELECT id, name, email, phone, service, idea, status, created_at FROM requests ORDER BY id DESC LIMIT 500').all();
+    return json({ requests: results });
   }
   mm = path.match(/^\/api\/admin\/requests\/(\d+)$/);
   if (mm && m === 'POST') {
     await requireAdmin(request, env);
     const b = await body(request);
-    if (b.status && !STATUSES.includes(b.status)) throw new HttpError(400, 'Estado no válido.');
-    await env.DB.prepare(
-      `UPDATE requests SET status=COALESCE(?, status), studio_note=?, price=?, appointment=?, updated_at=datetime('now'), studio_updated_at=datetime('now') WHERE id=?`
-    ).bind(b.status || null, str(b.studio_note, 2000) || null, str(b.price, 60) || null, str(b.appointment, 60) || null, +mm[1]).run();
+    if (b.delete) await env.DB.prepare('DELETE FROM requests WHERE id=?').bind(+mm[1]).run();
+    else await env.DB.prepare("UPDATE requests SET status=?, updated_at=datetime('now') WHERE id=?").bind(b.done ? 'completada' : 'nueva', +mm[1]).run();
     return json({ ok: true });
   }
-  // Crear o ascender una cuenta de administrador. Solo funciona con la clave secreta SETUP_KEY
-  // (se configura con `wrangler secret put SETUP_KEY` y no se guarda en el repositorio).
-  if (path === '/api/admin/bootstrap' && m === 'POST') {
-    const key = request.headers.get('x-setup-key') || '';
-    if (!env.SETUP_KEY || key.length < 24 || !safeEqual(await sha256(key), await sha256(env.SETUP_KEY))) throw new HttpError(403, 'No tienes permiso.');
-    const b = await body(request);
-    const email = str(b.email, 200).toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'El email no es válido.');
-    const existing = await env.DB.prepare('SELECT id FROM users WHERE email=?').bind(email).first();
-    if (existing) {
-      await env.DB.prepare("UPDATE users SET role='admin' WHERE id=?").bind(existing.id).run();
-    } else {
-      if (typeof b.password !== 'string' || b.password.length < 8) throw new HttpError(400, 'Contraseña demasiado corta.');
-      const salt = randomHex(16);
-      await env.DB.prepare("INSERT INTO users (email, name, phone, pass_hash, pass_salt, role) VALUES (?,?,?,?,?,'admin')")
-        .bind(email, str(b.name, 100) || 'INKLAB', str(b.phone, 30) || null, await hashPassword(b.password, salt), salt).run();
-    }
-    return json({ ok: true });
-  }
-  // Copia única de los datos del Durable Object antiguo a D1 (protegido con SETUP_KEY).
-  if (path === '/api/admin/migrate-d1' && m === 'POST') {
-    const key = request.headers.get('x-setup-key') || '';
-    if (!env.SETUP_KEY || key.length < 24 || !safeEqual(await sha256(key), await sha256(env.SETUP_KEY))) throw new HttpError(403, 'No tienes permiso.');
-    if (!env.D1 || !env.STORE) throw new HttpError(400, 'Faltan las bases de datos de origen o destino.');
-    const src = makeDB(env);
-    const copied = {};
-    for (const t of ['users', 'requests', 'favorites', 'sessions']) {
-      const { results } = await src.prepare(`SELECT * FROM ${t}`).all();
-      const stmts = results.map((row) => {
-        const cols = Object.keys(row);
-        return env.D1.prepare(`INSERT OR REPLACE INTO ${t} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`).bind(...cols.map((c) => row[c]));
-      });
-      for (let i = 0; i < stmts.length; i += 50) await env.D1.batch(stmts.slice(i, i + 50));
-      copied[t] = results.length;
-    }
-    return json({ ok: true, copied });
-  }
-  // Editor de textos
+
+  // Textos
   if (path === '/api/admin/texts' && m === 'GET') {
     await requireAdmin(request, env);
     const { results } = await env.DB.prepare('SELECT id, page, original, text, updated_at FROM text_edits ORDER BY updated_at DESC').all();
@@ -358,7 +281,7 @@ async function api(request, env, url) {
     const b = await body(request);
     const original = norm(String(b.original || '')).slice(0, 5000);
     const text = norm(String(b.text || '')).slice(0, 5000);
-    let page = b.all ? '*' : pageKey(String(b.page || '/'));
+    const page = b.all ? '*' : pageKey(String(b.page || '/'));
     if (!original) throw new HttpError(400, 'Falta el texto original.');
     if (!text) throw new HttpError(400, 'El texto no puede quedar vacío.');
     if (text === original) await env.DB.prepare('DELETE FROM text_edits WHERE page=? AND original=?').bind(page, original).run();
@@ -374,53 +297,80 @@ async function api(request, env, url) {
     clearEditsCache();
     return json({ ok: true });
   }
-  if (path === '/api/admin/users' && m === 'GET') {
+
+  // Fotos: se sube la nueva imagen a R2 y se guarda qué foto original sustituye
+  if (path === '/api/admin/images' && m === 'GET') {
     await requireAdmin(request, env);
-    const { results } = await env.DB.prepare(
-      `SELECT u.id, u.name, u.email, u.phone, u.role, u.created_at, (SELECT COUNT(*) FROM requests r WHERE r.user_id=u.id) AS requests
-       FROM users u ORDER BY u.id DESC LIMIT 1000`
-    ).all();
-    return json({ users: results });
+    const { results } = await env.DB.prepare('SELECT id, page, original, url, updated_at FROM image_edits ORDER BY updated_at DESC').all();
+    return json({ images: results });
+  }
+  if (path === '/api/admin/images' && m === 'POST') {
+    await requireAdmin(request, env);
+    const type = (request.headers.get('content-type') || '').split(';')[0];
+    const ext = IMAGE_TYPES[type];
+    if (!ext) throw new HttpError(415, 'Solo se permiten imágenes JPG, PNG, WEBP o GIF.');
+    const original = imageKey(decodeURIComponent(request.headers.get('x-original') || ''));
+    if (!original || !original.startsWith('/')) throw new HttpError(400, 'Falta la foto original.');
+    const page = request.headers.get('x-all') === '1' ? '*' : pageKey(decodeURIComponent(request.headers.get('x-page') || '/'));
+    const data = await request.arrayBuffer();
+    if (!data.byteLength || data.byteLength > MAX_IMAGE) throw new HttpError(413, 'La foto pesa demasiado (máx. 10 MB).');
+    const key = `media/${Date.now()}-${randomHex(5)}.${ext}`;
+    await env.UPLOADS.put(key, data, { httpMetadata: { contentType: type } });
+    await env.DB.prepare(`INSERT INTO image_edits (page, original, url) VALUES (?,?,?)
+      ON CONFLICT(page, original) DO UPDATE SET url=excluded.url, updated_at=datetime('now')`).bind(page, original, '/' + key).run();
+    clearEditsCache();
+    return json({ ok: true, url: '/' + key });
+  }
+  mm = path.match(/^\/api\/admin\/images\/(\d+)\/delete$/);
+  if (mm && m === 'POST') {
+    await requireAdmin(request, env);
+    await env.DB.prepare('DELETE FROM image_edits WHERE id=?').bind(+mm[1]).run();
+    clearEditsCache();
+    return json({ ok: true });
+  }
+
+  // Recuperación: crear o restablecer la cuenta de la dueña con la clave secreta SETUP_KEY
+  // (`wrangler secret put SETUP_KEY`; no está en el repositorio).
+  if (path === '/api/admin/bootstrap' && m === 'POST') {
+    const key = request.headers.get('x-setup-key') || '';
+    if (!env.SETUP_KEY || key.length < 24 || !safeEqual(await sha256(key), await sha256(env.SETUP_KEY))) throw new HttpError(403, 'No tienes permiso.');
+    const b = await body(request);
+    const email = str(b.email, 200).toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'El email no es válido.');
+    if (typeof b.password !== 'string' || b.password.length < 10) throw new HttpError(400, 'Contraseña demasiado corta (mín. 10).');
+    const salt = randomHex(16);
+    const hash = await hashPassword(b.password, salt);
+    const existing = await env.DB.prepare('SELECT id FROM users WHERE email=?').bind(email).first();
+    if (existing) {
+      await env.DB.prepare("UPDATE users SET role='admin', pass_hash=?, pass_salt=? WHERE id=?").bind(hash, salt, existing.id).run();
+      await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(existing.id).run();
+    } else {
+      await env.DB.prepare("INSERT INTO users (email, name, pass_hash, pass_salt, role) VALUES (?,?,?,?,'admin')").bind(email, str(b.name, 100) || 'INKLAB', hash, salt).run();
+    }
+    await env.DB.prepare('DELETE FROM login_attempts').run();
+    return json({ ok: true });
   }
 
   throw new HttpError(404, 'No encontrado.');
 }
 
-function parseReq(r) {
-  let images = [];
-  try { images = JSON.parse(r.images || '[]'); } catch {}
-  const { client_seen_at, studio_updated_at, ...rest } = r;
-  return { ...rest, unread: !!r.unread, images: images.map((k) => '/api/uploads/' + k) };
-}
-
-async function register(request, env) {
-  const b = await body(request);
-  const email = str(b.email, 200).toLowerCase();
-  const name = str(b.name, 100);
-  const phone = str(b.phone, 30);
-  const password = typeof b.password === 'string' ? b.password : '';
-  if (!name) throw new HttpError(400, 'Escribe tu nombre.');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'El email no es válido.');
-  if (password.length < 8) throw new HttpError(400, 'La contraseña debe tener al menos 8 caracteres.');
-  if (!b.privacy) throw new HttpError(400, 'Debes aceptar la política de privacidad.');
-  const exists = await env.DB.prepare('SELECT id FROM users WHERE email=?').bind(email).first();
-  if (exists) throw new HttpError(409, 'Ya existe una cuenta con ese email. Inicia sesión.');
-  const salt = randomHex(16);
-  const hash = await hashPassword(password, salt);
-  const res = await env.DB.prepare('INSERT INTO users (email, name, phone, pass_hash, pass_salt) VALUES (?,?,?,?,?)')
-    .bind(email, name, phone || null, hash, salt).run();
-  const cookie = await createSession(env, res.meta.last_row_id);
-  return json({ ok: true }, 200, { 'set-cookie': cookie });
-}
 
 async function login(request, env) {
+  const ip = request.headers.get('cf-connecting-ip') || 'local';
+  const since = new Date(Date.now() - FAIL_WINDOW_MIN * 60000).toISOString();
+  const fails = (await env.DB.prepare('SELECT COUNT(*) AS n FROM login_attempts WHERE ip=? AND at > ?').bind(ip, since).first())?.n || 0;
+  if (fails >= MAX_FAILS) throw new HttpError(429, `Demasiados intentos. Espera ${FAIL_WINDOW_MIN} minutos y vuelve a probar.`);
   const b = await body(request);
   const email = str(b.email, 200).toLowerCase();
   const password = typeof b.password === 'string' ? b.password : '';
-  const u = await env.DB.prepare('SELECT id, pass_hash, pass_salt FROM users WHERE email=?').bind(email).first();
+  const u = await env.DB.prepare("SELECT id, pass_hash, pass_salt FROM users WHERE email=? AND role='admin'").bind(email).first();
   // Siempre calculamos un hash para no revelar si el email existe por el tiempo de respuesta
   const hash = await hashPassword(password, u ? u.pass_salt : '00'.repeat(16));
-  if (!u || !safeEqual(hash, u.pass_hash)) throw new HttpError(401, 'Email o contraseña incorrectos.');
+  if (!u || !safeEqual(hash, u.pass_hash)) {
+    await env.DB.prepare('INSERT INTO login_attempts (ip, at) VALUES (?, ?)').bind(ip, new Date().toISOString()).run();
+    throw new HttpError(401, 'Email o contraseña incorrectos.');
+  }
+  await env.DB.prepare('DELETE FROM login_attempts WHERE ip=? OR at < ?').bind(ip, since).run();
   await env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(new Date().toISOString()).run();
   const cookie = await createSession(env, u.id);
   return json({ ok: true }, 200, { 'set-cookie': cookie });
@@ -431,75 +381,16 @@ async function logout(request, env) {
   if (token) await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await sha256(token)).run();
   return json({ ok: true }, 200, { 'set-cookie': sessionCookie('', 0) });
 }
-
 async function changePassword(request, env) {
-  const u = await requireUser(request, env);
+  const u = await requireAdmin(request, env);
   const b = await body(request);
   const row = await env.DB.prepare('SELECT pass_hash, pass_salt FROM users WHERE id=?').bind(u.id).first();
   const cur = await hashPassword(String(b.current || ''), row.pass_salt);
   if (!safeEqual(cur, row.pass_hash)) throw new HttpError(400, 'La contraseña actual no es correcta.');
-  if (typeof b.password !== 'string' || b.password.length < 8) throw new HttpError(400, 'La nueva contraseña debe tener al menos 8 caracteres.');
+  if (typeof b.password !== 'string' || b.password.length < 10) throw new HttpError(400, 'La nueva contraseña debe tener al menos 10 caracteres.');
   const salt = randomHex(16);
   await env.DB.prepare('UPDATE users SET pass_hash=?, pass_salt=? WHERE id=?').bind(await hashPassword(b.password, salt), salt, u.id).run();
   await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(u.id).run();
   const cookie = await createSession(env, u.id);
   return json({ ok: true }, 200, { 'set-cookie': cookie });
-}
-
-async function updateProfile(request, env) {
-  const u = await requireUser(request, env);
-  const b = await body(request);
-  const name = str(b.name, 100);
-  if (!name) throw new HttpError(400, 'Escribe tu nombre.');
-  await env.DB.prepare('UPDATE users SET name=?, phone=? WHERE id=?').bind(name, str(b.phone, 30) || null, u.id).run();
-  return json({ ok: true });
-}
-
-async function createRequest(request, env, needsUser) {
-  const u = needsUser ? await requireUser(request, env) : await currentUser(request, env);
-  const b = await body(request);
-  if (b.website) return json({ ok: true }); // campo trampa anti-spam
-  const name = str(b.name, 100) || (u && u.name);
-  const email = str(b.email, 200) || (u && u.email) || '';
-  const phone = str(b.phone, 30) || (u && u.phone) || '';
-  const service = SERVICES.includes(b.service) ? b.service : 'Otro';
-  const idea = str(b.idea, 4000);
-  if (!name) throw new HttpError(400, 'Escribe tu nombre.');
-  if (!email && !phone) throw new HttpError(400, 'Déjanos un teléfono o un email para responderte.');
-  if (idea.length < 5) throw new HttpError(400, 'Cuéntanos un poco tu idea.');
-  if (!u && !b.privacy) throw new HttpError(400, 'Debes aceptar la política de privacidad.');
-  let images = Array.isArray(b.images) ? b.images.filter((k) => typeof k === 'string' && /^ref\/\d+\/[a-z0-9\-.]+$/.test(k)) : [];
-  images = u ? images.filter((k) => k.startsWith(`ref/${u.id}/`)).slice(0, 5) : [];
-  const res = await env.DB.prepare(
-    `INSERT INTO requests (user_id, name, email, phone, service, artist, zone, size, idea, availability, images)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?)`
-  ).bind(u ? u.id : null, name, email, phone, service, str(b.artist, 60) || null, str(b.zone, 100) || null,
-    str(b.size, 60) || null, idea, str(b.availability, 300) || null, JSON.stringify(images)).run();
-  return json({ ok: true, id: res.meta.last_row_id });
-}
-
-async function upload(request, env) {
-  const u = await requireUser(request, env);
-  const type = (request.headers.get('content-type') || '').split(';')[0];
-  const ext = IMAGE_TYPES[type];
-  if (!ext) throw new HttpError(415, 'Solo se permiten imágenes (JPG, PNG, WEBP o HEIC).');
-  const len = +request.headers.get('content-length') || 0;
-  if (len > MAX_UPLOAD) throw new HttpError(413, 'La imagen pesa demasiado (máx. 6 MB).');
-  const data = await request.arrayBuffer();
-  if (data.byteLength > MAX_UPLOAD) throw new HttpError(413, 'La imagen pesa demasiado (máx. 6 MB).');
-  const key = `ref/${u.id}/${Date.now()}-${randomHex(6)}.${ext}`;
-  await env.UPLOADS.put(key, data, { httpMetadata: { contentType: type } });
-  return json({ key, url: '/api/uploads/' + key });
-}
-
-async function getUpload(request, env, key) {
-  const u = await requireUser(request, env);
-  const owner = key.match(/^ref\/(\d+)\//);
-  if (!owner) throw new HttpError(404, 'No encontrado.');
-  if (u.role !== 'admin' && +owner[1] !== u.id) throw new HttpError(403, 'No tienes permiso.');
-  const obj = await env.UPLOADS.get(key);
-  if (!obj) throw new HttpError(404, 'No encontrado.');
-  return new Response(obj.body, {
-    headers: { 'content-type': obj.httpMetadata?.contentType || 'application/octet-stream', 'cache-control': 'private, max-age=3600' },
-  });
 }
