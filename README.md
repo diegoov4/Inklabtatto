@@ -12,9 +12,19 @@ A petición del cliente, la web pública es un **calco exacto** de inklabmadrid.
   `python3 scripts/build-calco.py <mirror_wget> <fotos_drive> calco-site` y se sube con
   `bash scripts/upload-site.sh calco-site inklab-calco`. Las imágenes y vídeos (`wp-content/uploads`, `drive/`) solo están en R2 por su tamaño.
 - El Worker solo sirve el calco (R2 `inklab-calco`). De la web propia (R2 `inklab-site`) solo se usa `assets/editor.js`. El área de clientes, el registro y las páginas rediseñadas están desactivados.
-- El formulario de contacto de Divi se guarda como solicitud en D1 y aparece en `/admin/`.
+- El formulario de contacto de Divi se guarda como mensaje en D1 (se ve en «Mensajes» del editor).
 - Las fotos que la web cargaba desde Google Drive se sirven desde R2 (`/drive/<id>`). Las reseñas (Trustindex) se cargan desde su servidor original.
 - `DEMO = "1"` en `wrangler.toml` oculta la web a los buscadores.
+
+### Páginas y cambios propios sobre el calco
+
+Después de regenerar `calco-site/` con `build-calco.py`, ejecutar en este orden:
+
+1. `python3 scripts/pages/sin_cita.py calco-site` → crea **/sin-cita/** («Sin cita previa»), a partir de la página de Tatuajes: cabecera con caja para escribir por WhatsApp, 4 pasos, los 4 servicios sin cita (tatuajes pequeños, piercing, gemas, cambio de joyería), precio sin cifras, qué mandar por WhatsApp, preguntas frecuentes, reseñas, contacto y franja final. Inspirada en la página «walk-in tattoo» de BHORN (Barcelona), con los datos de INKLAB: lunes a sábado, sin precios ni diseños flash.
+2. `python3 scripts/pages/menu.py calco-site` → añade **SIN CITA** (en dorado) después de LÁSER en el menú de ordenador y de móvil de todas las páginas, y normaliza los enlaces antiguos `contactanos.html` / `piercing.html`.
+3. `bash scripts/upload-site.sh calco-site inklab-calco`.
+
+Los estilos propios que se cargan en todas las páginas están en `public/assets/overrides.css` (filtro oscuro de la cabecera de Piercing y color del botón SIN CITA).
 
 ### Acceso de la dueña (`/editar`)
 

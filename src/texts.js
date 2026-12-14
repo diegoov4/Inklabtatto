@@ -75,7 +75,7 @@ export function rewriteHtml(response, { edits, page, path = '/', admin }) {
   // Ajustes de estilo propios (p. ej. el filtro oscuro de la cabecera de Piercing) y fondos cambiados
   rw.on('head', {
     element(el) {
-      let html = '<link rel="stylesheet" href="/assets/overrides.css?v=1">';
+      let html = '<link rel="stylesheet" href="/assets/overrides.css?v=3">';
       if (bgs.size) html += `<style id="ie-bg">${[...bgs].map(([sel, css]) => `${sel}{background-image:${css} !important}`).join('')}</style>`;
       el.append(html, { html: true });
     },

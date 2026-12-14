@@ -12,3 +12,9 @@
 }
 #piercing-01 > .et_pb_row,
 #piercing-01 > .et_pb_row_inner { position: relative; z-index: 2; }
+
+/* Menú: «SIN CITA» en dorado para que destaque (misma especificidad que el menú de la web) */
+#inklab-global-header .inklab-nav > ul > li.inklab-walkin > a,
+#inklab-global-header .inklab-mobile-list li.inklab-walkin > a,
+.inklab-mobile-list li.inklab-walkin > a { color: #b89b5e !important; }
+#inklab-global-header .inklab-nav > ul > li.inklab-walkin > a:hover { color: #d2b46e !important; }
