@@ -85,7 +85,7 @@ export function rewriteHtml(response, { edits, page, path = '/', admin }) {
   }
   if (admin) {
     rw.on('body', {
-      element(el) { el.append('<script src="/assets/editor.js?v=4" defer></script>', { html: true }); },
+      element(el) { el.append('<script src="/assets/editor.js?v=5" defer></script>', { html: true }); },
     });
   }
   return rw.transform(response);

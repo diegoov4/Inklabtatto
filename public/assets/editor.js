@@ -5,6 +5,16 @@
   const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const SKIP = 'script,style,noscript,textarea,svg,select,option,iframe,#ie-bar,.ie-modal,.cmplz-cookiebanner,#cmplz-manage-consent';
   let editing = false;
+  const PAGES = [
+    ['Inicio', '/'],
+    ['— Tatuajes', '/tatuajes/'], ['Fine Line', '/fine-line/'], ['Realismo B&N', '/realismo-bn/'], ['Comic', '/comic/'], ['Cover Up', '/cover-up/'],
+    ['Dotwork', '/dotwork/'], ['Geometría / Blackwork', '/geometria-blackwork/'], ['Lettering', '/lettering/'], ['Old School', '/old-school/'],
+    ['— Piercing', '/piercing/'], ['Oreja', '/oreja/'], ['Ombligo', '/ombligo/'], ['Nariz / Septum', '/nariz-septum/'], ['Ceja / Bridge', '/ceja-bridge/'],
+    ['Labio / Lengua', '/labio-lengua/'], ['Pezón', '/pezon/'], ['Microdermal', '/microdermal/'], ['Joyería', '/joyeria/'],
+    ['— Gemas dentales', '/gemas/'], ['— Láser', '/laser/'], ['— Micropigmentación', '/micropigmentacion/'], ['— Equipo', '/equipo/'],
+    ['— Contacto', '/contactanos/'], ['Aviso legal', '/aviso-legal/'], ['Política de privacidad', '/politica-de-privacidad/'], ['Política de cookies', '/politica-de-cookies/'],
+  ];
+  const here = location.pathname.endsWith('/') ? location.pathname : location.pathname + '/';
   const spans = [];
 
   const css = document.createElement('style');
@@ -13,6 +23,7 @@
     background:#111;color:#fff;padding:8px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.4);font:600 13px/1.2 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
   #ie-bar button{font:inherit;border:0;border-radius:7px;padding:9px 12px;cursor:pointer;background:#2a2a2a;color:#fff;position:relative}
   #ie-bar button.main{background:#b89b5e;color:#000}#ie-bar button:disabled{opacity:.5;cursor:default}
+  #ie-bar select{font:inherit;border:0;border-radius:7px;padding:9px 8px;background:#2a2a2a;color:#fff;max-width:190px;cursor:pointer}
   #ie-bar label{display:flex;gap:5px;align-items:center;padding:0 6px;font-weight:500}#ie-bar .msg{padding:0 6px;color:#b89b5e}
   #ie-bar .badge{position:absolute;top:-6px;right:-6px;background:#e5484d;color:#fff;border-radius:9px;min-width:18px;height:18px;font-size:11px;line-height:18px;padding:0 4px}
   #ie-bar .min{display:none}
@@ -36,7 +47,8 @@
 
   const bar = document.createElement('div');
   bar.id = 'ie-bar';
-  bar.innerHTML = `<button type="button" class="main" data-a="toggle">✏️ Editar</button>
+  bar.innerHTML = `<select data-a="page" title="Ir a otra página">${PAGES.some((p) => p[1] === here) ? '' : `<option value="">📄 Esta página</option>`}${PAGES.map(([n, u]) => `<option value="${u}"${u === here ? ' selected' : ''}>📄 ${n}</option>`).join('')}</select>
+    <button type="button" class="main" data-a="toggle">✏️ Editar</button>
     <button type="button" data-a="save" disabled>Guardar</button>
     <label class="opt" title="Para textos o fotos que se repiten en todas las páginas (menú, pie)"><input type="checkbox" data-a="all"> en todas las páginas</label>
     <button type="button" data-a="msgs">✉️ Mensajes<span class="badge" hidden></span></button>
@@ -106,11 +118,13 @@
       img.classList.add('ie-img');
       img.title = 'Clic para cambiar esta foto';
     }
+    try { sessionStorage.setItem('ie-editing', '1'); } catch {}
     $('toggle').textContent = '✖ Terminar';
     msg('Clic en un texto para cambiarlo, o en una foto para sustituirla');
   }
   function stop() {
     if (changed().length && !confirm('Tienes textos sin guardar. ¿Descartarlos?')) return;
+    try { sessionStorage.removeItem('ie-editing'); } catch {}
     location.reload();
   }
 
@@ -212,6 +226,16 @@
     });
   }
 
+  $('page').addEventListener('change', (e) => {
+    const url = e.target.value;
+    if (!url) return;
+    if (editing && changed().length && !confirm('Tienes textos sin guardar. ¿Cambiar de página y descartarlos?')) { e.target.value = here; return; }
+    editing = false; // no avisar dos veces al salir
+    location.href = url;
+  });
+  // Si venía editando desde otra página, sigue en modo edición (espera a que carguen fotos y scripts)
+  try { if (sessionStorage.getItem('ie-editing') === '1') window.addEventListener('load', () => setTimeout(start, 400), { once: true }); } catch {}
+
   bar.addEventListener('click', async (e) => {
     const a = e.target.closest('[data-a]')?.dataset.a;
     try {
@@ -221,7 +245,7 @@
       if (a === 'msgs') await showMessages();
       if (a === 'pw') showPassword();
       if (a === 'more') bar.classList.toggle('open');
-      if (a === 'out') { await fetch('/api/auth/logout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); location.reload(); }
+      if (a === 'out') { try { sessionStorage.removeItem('ie-editing'); } catch {} await fetch('/api/auth/logout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); location.reload(); }
     } catch (x) { msg(x.message); }
   });
   window.addEventListener('beforeunload', (e) => { if (editing && changed().length) { e.preventDefault(); e.returnValue = ''; } });
