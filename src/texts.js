@@ -23,7 +23,7 @@ export async function loadEdits(db, fresh = false) {
   if (!fresh && cache.rows && Date.now() - cache.at < 20000) return cache.rows;
   const [t, i] = await Promise.all([
     db.prepare('SELECT page, original, text FROM text_edits').all(),
-    db.prepare('SELECT page, original, url FROM image_edits').all(),
+    db.prepare('SELECT page, original, url, css FROM image_edits').all(),
   ]);
   cache = { at: Date.now(), rows: { texts: t.results, images: i.results } };
   return cache.rows;
@@ -45,9 +45,11 @@ export function rewriteHtml(response, { edits, page, path = '/', admin }) {
   for (const e of edits.texts) if (e.page === '*') map.set(norm(e.original), e.text);
   for (const e of edits.texts) if (e.page === page) map.set(norm(e.original), e.text);
   const imgs = new Map();
-  for (const e of edits.images) if (e.page === '*') imgs.set(e.original, e.url);
-  for (const e of edits.images) if (e.page === page) imgs.set(e.original, e.url);
-  if (!map.size && !imgs.size && !admin) return response;
+  const bgs = new Map(); // selector (#id) -> valor de background-image
+  for (const e of [...edits.images.filter((x) => x.page === '*'), ...edits.images.filter((x) => x.page === page)]) {
+    if (e.original.startsWith('bg:')) { if (/^#[A-Za-z][\w-]*$/.test(e.original.slice(3)) && e.css) bgs.set(e.original.slice(3), e.css); }
+    else imgs.set(e.original, e.url);
+  }
   let skip = 0;
   let buf = '';
   const rw = new HTMLRewriter()
@@ -70,7 +72,22 @@ export function rewriteHtml(response, { edits, page, path = '/', admin }) {
         }
       },
     });
+  // Ajustes de estilo propios (p. ej. el filtro oscuro de la cabecera de Piercing) y fondos cambiados
+  rw.on('head', {
+    element(el) {
+      let html = '<link rel="stylesheet" href="/assets/overrides.css?v=1">';
+      if (bgs.size) html += `<style id="ie-bg">${[...bgs].map(([sel, css]) => `${sel}{background-image:${css} !important}`).join('')}</style>`;
+      el.append(html, { html: true });
+    },
+  });
   if (imgs.size) {
+    rw.on('video source, video[src]', {
+      element(el) {
+        const key = imageKey(el.getAttribute('src'), path);
+        const url = key && imgs.get(key);
+        if (url) { el.setAttribute('src', url); el.setAttribute('data-ie-original', key); }
+      },
+    });
     rw.on('img', {
       element(el) {
         const key = imageKey(el.getAttribute('src'), path);
@@ -85,7 +102,7 @@ export function rewriteHtml(response, { edits, page, path = '/', admin }) {
   }
   if (admin) {
     rw.on('body', {
-      element(el) { el.append('<script src="/assets/editor.js?v=5" defer></script>', { html: true }); },
+      element(el) { el.append('<script src="/assets/editor.js?v=6" defer></script>', { html: true }); },
     });
   }
   return rw.transform(response);

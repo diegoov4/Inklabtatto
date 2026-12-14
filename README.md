@@ -23,6 +23,8 @@ Solo existe **una cuenta**, la de la dueña (administradora). No hay registro de
 - Entrar en **`/editar`**. Tras 5 intentos fallidos desde la misma conexión, el acceso se bloquea 15 minutos. Las sesiones duran 14 días.
 - En la web aparece abajo una barra:
   - **Editar**: clic en un texto para cambiarlo, o en una foto para sustituirla (las fotos grandes se reducen a 2000 px antes de subirse).
+  - En modo edición, cada cabecera con imagen o vídeo de fondo muestra **📷 Cambiar fondo** / **🎬 Cambiar vídeo** (vídeo MP4/WEBM, máx. 95 MB). Los fondos se guardan como `bg:#id` con el valor CSS en `image_edits.css` y se aplican con un `<style>` en la cabecera de la página.
+  - El desplegable **📄** de la barra permite cambiar de página sin salir del modo edición.
   - **Guardar**: guarda los textos cambiados.
   - **en todas las páginas**: para textos o fotos que se repiten (menú, pie).
   - **Mensajes**: mensajes del formulario de contacto, con aviso de nuevos, teléfono, WhatsApp, marcar como atendido y borrar.
@@ -30,7 +32,8 @@ Solo existe **una cuenta**, la de la dueña (administradora). No hay registro de
   - **Contraseña**: cambio de contraseña (mín. 10 caracteres).
 - Textos → D1 `text_edits`; fotos → R2 `inklab-uploads/media/` + D1 `image_edits`. El Worker los aplica al servir el HTML (`src/texts.js`); los archivos del calco no se modifican.
 - **Contraseña olvidada**: se restablece con `POST /api/admin/bootstrap` y la clave secreta `SETUP_KEY` (pedírselo al desarrollador).
-- Limitaciones: no cambia fondos puestos por CSS ni enlaces; si un texto se repite en la misma página, el cambio afecta a todas sus apariciones.
+- Ajustes de estilo propios sobre el calco: `public/assets/overrides.css` (se carga en todas las páginas). Ahí está el filtro oscuro de la cabecera de Piercing.
+- Limitaciones: no cambia enlaces ni fondos de secciones sin `id`; si un texto se repite en la misma página, el cambio afecta a todas sus apariciones.
 
 ## Web propia (versión rediseñada, sin publicar como portada)
 

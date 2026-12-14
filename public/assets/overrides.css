@@ -1,0 +1,14 @@
+/* INKLAB · ajustes propios sobre el calco de la web original (se carga en todas las páginas) */
+
+/* Piercing: misma capa oscura que el resto de cabeceras, por encima del vídeo de fondo */
+#piercing-01 { position: relative; }
+#piercing-01::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .93), rgba(0, 0, 0, .28));
+  z-index: 1;
+  pointer-events: none;
+}
+#piercing-01 > .et_pb_row,
+#piercing-01 > .et_pb_row_inner { position: relative; z-index: 2; }

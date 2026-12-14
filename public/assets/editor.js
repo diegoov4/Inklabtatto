@@ -42,6 +42,8 @@
   .ie-modal .new{border-left:3px solid #b89b5e;padding-left:10px}.ie-modal .done{opacity:.55}
   .ie-modal img{max-width:120px;max-height:90px;border-radius:4px;object-fit:cover}
   .ie-modal label{display:grid;gap:4px;margin:10px 0;font-weight:600}.ie-modal input{padding:10px;border:1px solid #ccc;border-radius:6px;font:inherit}
+  .ie-media-btn{position:absolute;z-index:2147483645;border:0;border-radius:8px;padding:10px 14px;background:#b89b5e;color:#000;font:700 13px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45)}
+  .ie-media-btn:hover{background:#d2b46e}
   @media (max-width:600px){#ie-bar .opt{display:none}#ie-bar.open .opt{display:flex}#ie-bar .min{display:block}}`;
   document.head.append(css);
 
@@ -94,7 +96,7 @@
 
   // Mientras se edita, enlaces y botones de la página no navegan; un clic en una foto permite cambiarla
   document.addEventListener('click', (e) => {
-    if (!editing || e.target.closest('#ie-bar, .ie-modal, .cmplz-cookiebanner, #cmplz-manage-consent')) return;
+    if (!editing || e.target.closest('#ie-bar, .ie-modal, .ie-media-btn, .cmplz-cookiebanner, #cmplz-manage-consent')) return;
     const img = e.target.closest('img.ie-img');
     if (img) { e.preventDefault(); e.stopPropagation(); pickImage(img); return; }
     if (e.target.closest('a, button, [role=button]')) { e.preventDefault(); e.stopPropagation(); }
@@ -118,6 +120,7 @@
       img.classList.add('ie-img');
       img.title = 'Clic para cambiar esta foto';
     }
+    mediaButtons();
     try { sessionStorage.setItem('ie-editing', '1'); } catch {}
     $('toggle').textContent = '✖ Terminar';
     msg('Clic en un texto para cambiarlo, o en una foto para sustituirla');
@@ -143,6 +146,69 @@
       msg('¡Guardado!');
       setTimeout(() => location.reload(), 500);
     } catch (e) { msg(e.message); refresh(); }
+  }
+
+  // ---------- Fondos de sección y vídeos (cabeceras) ----------
+  function mediaButtons() {
+    const placed = [];
+    const put = (el, label, onClick) => {
+      const r = el.getBoundingClientRect();
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'ie-media-btn'; b.textContent = label;
+      const shift = placed.filter((x) => x === el).length;
+      b.style.top = `${r.bottom + scrollY - 56 - shift * 46}px`; // esquina inferior derecha de la sección
+      b.style.left = `${Math.max(8, r.right + scrollX - 220)}px`;
+      b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); onClick(); });
+      document.body.append(b); placed.push(el);
+    };
+    for (const el of document.querySelectorAll('[id]')) {
+      if (el.closest(SKIP)) continue;
+      const bg = getComputedStyle(el).backgroundImage;
+      const r = el.getBoundingClientRect();
+      if (!bg || !bg.includes('url(') || r.width < 300 || r.height < 150) continue;
+      if (!/^[A-Za-z][\w-]*$/.test(el.id)) continue;
+      put(el, '📷 Cambiar fondo', () => pickBg(el, bg));
+    }
+    for (const v of document.querySelectorAll('video')) {
+      // Divi solo muestra el vídeo de fondo cuando empieza a reproducirse: se usa la sección que lo contiene
+      const host = v.closest('.et_pb_section') || v.parentElement?.closest('[id]') || v;
+      const r = host.getBoundingClientRect();
+      if (r.width < 200 || r.height < 100) continue;
+      put(host, '🎬 Cambiar vídeo', () => pickVideo(v));
+    }
+  }
+  function choose(accept, cb) {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = accept;
+    input.onchange = () => input.files[0] && cb(input.files[0]);
+    input.click();
+  }
+  const scope = () => ($('all').checked ? ' en TODAS las páginas' : ' en esta página');
+  function pickBg(el, bg) {
+    choose('image/jpeg,image/png,image/webp', async (file) => {
+      if (!confirm(`¿Poner «${file.name}» como fondo de esta sección${scope()}?`)) return;
+      msg('Subiendo fondo…');
+      try {
+        const tpl = bg.replace(/url\((["']?)[^)]*\1\)/g, 'url("__NEW__")');
+        const blob = await shrink(file);
+        await api('/api/admin/images', null, { headers: { 'content-type': blob.type, 'x-original': encodeURIComponent('bg:#' + el.id), 'x-css': encodeURIComponent(tpl), 'x-page': encodeURIComponent(location.pathname), 'x-all': $('all').checked ? '1' : '0' }, body: blob });
+        msg('¡Fondo cambiado!'); setTimeout(() => location.reload(), 400);
+      } catch (e) { msg(e.message); }
+    });
+  }
+  function pickVideo(v) {
+    choose('video/mp4,video/webm', async (file) => {
+      if (file.size > 95 * 1024 * 1024) { alert('El vídeo pesa demasiado (máximo 95 MB). Prueba a exportarlo más corto o con menos calidad.'); return; }
+      if (file.size > 25 * 1024 * 1024 && !confirm(`El vídeo pesa ${(file.size / 1048576).toFixed(0)} MB: la web tardará más en cargar en móviles. ¿Continuar?`)) return;
+      if (!confirm(`¿Sustituir el vídeo por «${file.name}»${scope()}?`)) return;
+      const src = v.querySelector('source')?.getAttribute('src') ? v.querySelector('source') : v;
+      const original = src.dataset.ieOriginal || new URL(src.getAttribute('src') || v.currentSrc, location.href).pathname;
+      msg('Subiendo vídeo… (puede tardar)');
+      try {
+        await api('/api/admin/images', null, { headers: { 'content-type': file.type || 'video/mp4', 'x-original': encodeURIComponent(original), 'x-page': encodeURIComponent(location.pathname), 'x-all': $('all').checked ? '1' : '0' }, body: file });
+        msg('¡Vídeo cambiado!'); setTimeout(() => location.reload(), 400);
+      } catch (e) { msg(e.message); }
+    });
   }
 
   // ---------- Fotos ----------
@@ -186,7 +252,7 @@
     const where = (p) => (p === '*' ? 'Todas las páginas' : esc(p));
     modal(`<h2>Cambios hechos</h2>
       <h3>Textos (${edits.length})</h3>${edits.length ? edits.map((e) => `<div class="row"><span class="p">${where(e.page)}</span><span class="o">${esc(e.original)}</span><span>${esc(e.text)}</span><button type="button" data-del-text="${e.id}">Deshacer</button></div>`).join('') : '<p>Ninguno.</p>'}
-      <h3>Fotos (${images.length})</h3>${images.length ? images.map((e) => `<div class="row"><span class="p">${where(e.page)}</span><div class="acts"><img src="${esc(e.original)}" alt="original"> → <img src="${esc(e.url)}" alt="nueva"></div><button type="button" data-del-img="${e.id}">Deshacer (volver a la original)</button></div>`).join('') : '<p>Ninguna.</p>'}`,
+      <h3>Fotos, fondos y vídeos (${images.length})</h3>${images.length ? images.map((e) => `<div class="row"><span class="p">${where(e.page)} · ${e.original.startsWith('bg:') ? 'Fondo de cabecera' : /\.(mp4|webm)$/i.test(e.url) ? 'Vídeo' : 'Foto'}</span><div class="acts">${/\.(mp4|webm)$/i.test(e.url) ? `<a href="${esc(e.url)}" target="_blank">Ver vídeo nuevo</a>` : `${e.original.startsWith('bg:') ? '' : `<img src="${esc(e.original)}" alt="original"> → `}<img src="${esc(e.url)}" alt="nueva">`}</div><button type="button" data-del-img="${e.id}">Deshacer (volver a la original)</button></div>`).join('') : '<p>Ninguna.</p>'}`,
     async (e) => {
       const t = e.target.dataset.delText, i = e.target.dataset.delImg;
       if ((t || i) && confirm('¿Volver al original?')) {

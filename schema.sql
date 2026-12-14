@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS image_edits (
   page          TEXT NOT NULL,
   original      TEXT NOT NULL,
   url           TEXT NOT NULL,
+  css           TEXT,                              -- solo fondos: valor de background-image
   updated_at    TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (page, original)
 );

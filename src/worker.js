@@ -52,14 +52,21 @@ async function serveSite(request, env, url) {
   try { path = decodeURIComponent(url.pathname); } catch { return new Response('Petición no válida', { status: 400 }); }
   if (path.includes('..')) return new Response('Petición no válida', { status: 400 });
   // Script del editor (solo lo carga la dueña) y fotos subidas desde el editor
-  if (path === '/assets/editor.js' && env.SITE) {
-    const o = await env.SITE.get('assets/editor.js');
-    if (o) return new Response(o.body, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' } });
+  const OWN_ASSETS = { '/assets/editor.js': 'text/javascript; charset=utf-8', '/assets/overrides.css': 'text/css; charset=utf-8' };
+  if (OWN_ASSETS[path] && env.SITE) {
+    const o = await env.SITE.get(path.slice(1));
+    if (o) return new Response(o.body, { headers: { 'content-type': OWN_ASSETS[path], 'cache-control': 'public, max-age=300' } });
   }
   if (path.startsWith('/media/') && /^\/media\/[\w.-]+$/.test(path)) {
-    const o = await env.UPLOADS.get(path.slice(1));
+    const ranged = request.headers.has('range');
+    const o = await env.UPLOADS.get(path.slice(1), ranged ? { range: request.headers } : {});
     if (!o) return new Response('No encontrado', { status: 404 });
-    const h = new Headers(); o.writeHttpMetadata(h); h.set('cache-control', 'public, max-age=31536000, immutable'); h.set('x-content-type-options', 'nosniff');
+    const h = new Headers(); o.writeHttpMetadata(h); h.set('cache-control', 'public, max-age=31536000, immutable'); h.set('x-content-type-options', 'nosniff'); h.set('accept-ranges', 'bytes');
+    if (ranged && o.range) {
+      const { offset = 0, length = o.size - offset } = o.range;
+      h.set('content-range', `bytes ${offset}-${offset + length - 1}/${o.size}`); h.set('content-length', String(length));
+      return new Response(o.body, { status: 206, headers: h });
+    }
     return new Response(o.body, { headers: h });
   }
   // La web es el calco exacto de inklabmadrid.com
@@ -238,7 +245,8 @@ async function requireAdmin(request, env) {
 const MAX_FAILS = 5;          // intentos fallidos permitidos…
 const FAIL_WINDOW_MIN = 15;   // …en este número de minutos (por IP)
 const MAX_IMAGE = 10 * 1024 * 1024;
-const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+const MAX_VIDEO = 95 * 1024 * 1024;
+const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/webm': 'webm' };
 
 async function api(request, env, url) {
   const path = url.pathname.replace(/\/+$/, '');
@@ -308,16 +316,29 @@ async function api(request, env, url) {
     await requireAdmin(request, env);
     const type = (request.headers.get('content-type') || '').split(';')[0];
     const ext = IMAGE_TYPES[type];
-    if (!ext) throw new HttpError(415, 'Solo se permiten imágenes JPG, PNG, WEBP o GIF.');
-    const original = imageKey(decodeURIComponent(request.headers.get('x-original') || ''));
-    if (!original || !original.startsWith('/')) throw new HttpError(400, 'Falta la foto original.');
+    if (!ext) throw new HttpError(415, 'Solo se permiten fotos JPG, PNG, WEBP o GIF, o vídeos MP4 o WEBM.');
+    const rawOriginal = decodeURIComponent(request.headers.get('x-original') || '');
+    let original, cssTpl = null;
+    if (rawOriginal.startsWith('bg:')) {
+      // Fondo de una sección: se identifica por su id y se guarda el valor CSS con la foto nueva
+      original = rawOriginal;
+      if (!/^bg:#[A-Za-z][\w-]*$/.test(original)) throw new HttpError(400, 'Sección no válida.');
+      cssTpl = decodeURIComponent(request.headers.get('x-css') || '');
+      if (!cssTpl.includes('url("__NEW__")') || /[;{}<>\\@]|expression|javascript:/i.test(cssTpl) || cssTpl.length > 1500) throw new HttpError(400, 'Fondo no válido.');
+      if (type.startsWith('video/')) throw new HttpError(415, 'Para el fondo usa una foto.');
+    } else {
+      original = imageKey(rawOriginal);
+      if (!original || !original.startsWith('/')) throw new HttpError(400, 'Falta la foto original.');
+    }
     const page = request.headers.get('x-all') === '1' ? '*' : pageKey(decodeURIComponent(request.headers.get('x-page') || '/'));
     const data = await request.arrayBuffer();
-    if (!data.byteLength || data.byteLength > MAX_IMAGE) throw new HttpError(413, 'La foto pesa demasiado (máx. 10 MB).');
+    const max = type.startsWith('video/') ? MAX_VIDEO : MAX_IMAGE;
+    if (!data.byteLength || data.byteLength > max) throw new HttpError(413, type.startsWith('video/') ? 'El vídeo pesa demasiado (máx. 95 MB).' : 'La foto pesa demasiado (máx. 10 MB).');
     const key = `media/${Date.now()}-${randomHex(5)}.${ext}`;
     await env.UPLOADS.put(key, data, { httpMetadata: { contentType: type } });
-    await env.DB.prepare(`INSERT INTO image_edits (page, original, url) VALUES (?,?,?)
-      ON CONFLICT(page, original) DO UPDATE SET url=excluded.url, updated_at=datetime('now')`).bind(page, original, '/' + key).run();
+    const css = cssTpl ? cssTpl.replace(/__NEW__/g, '/' + key) : null;
+    await env.DB.prepare(`INSERT INTO image_edits (page, original, url, css) VALUES (?,?,?,?)
+      ON CONFLICT(page, original) DO UPDATE SET url=excluded.url, css=excluded.css, updated_at=datetime('now')`).bind(page, original, '/' + key, css).run();
     clearEditsCache();
     return json({ ok: true, url: '/' + key });
   }

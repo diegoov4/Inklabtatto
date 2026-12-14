@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS image_edits (
   page          TEXT NOT NULL,
   original      TEXT NOT NULL,
   url           TEXT NOT NULL,
+  css           TEXT,                              -- solo fondos: valor de background-image
   updated_at    TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (page, original)
 );
@@ -83,4 +84,5 @@ CREATE INDEX IF NOT EXISTS idx_login_attempts ON login_attempts(ip, at);
 export const MIGRATIONS = [
   'ALTER TABLE requests ADD COLUMN studio_updated_at TEXT',
   'ALTER TABLE requests ADD COLUMN client_seen_at TEXT',
+  'ALTER TABLE image_edits ADD COLUMN css TEXT',
 ];
